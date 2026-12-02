@@ -43,7 +43,6 @@ public class ApplovinMaxInterstitialOperator : MonoBehaviour
 
     private bool isInit = false;
     private string admobNetworkName;
-    private bool isAdLoading;
 	public void Init()
     {
         insertTimer = startInsertTime;
@@ -87,7 +86,6 @@ public class ApplovinMaxInterstitialOperator : MonoBehaviour
         MaxSdkCallbacks.Interstitial.OnAdDisplayFailedEvent += OnInterstitialAdFailedToDisplayEvent;
         MaxSdkCallbacks.Interstitial.OnAdRevenuePaidEvent += OnInterstitialAdRevenuePaidEvent;
 
-        isAdLoading = false;
         // Load the first interstitial
         LoadInterstitial();
     }
@@ -156,11 +154,6 @@ public class ApplovinMaxInterstitialOperator : MonoBehaviour
     }
     private void LoadInterstitial()
     {
-        if (isAdLoading)
-        {
-            return;
-        }
-        isAdLoading = true;
         Debug.Log("开始加载插屏广告");
 
         MaxSdk.LoadInterstitial(InsertAdUnitId);
@@ -173,7 +166,6 @@ public class ApplovinMaxInterstitialOperator : MonoBehaviour
         // Interstitial ad is ready for you to show. MaxSdk.IsInterstitialReady(adUnitId) now returns 'true'
 
         // Reset retry attempt
-        isAdLoading = false;
         retryAttempt = 0;
         admobNetworkName = adInfo.NetworkName;
         Debug.Log("插屏广告加载成功 ");
@@ -183,7 +175,6 @@ public class ApplovinMaxInterstitialOperator : MonoBehaviour
     {
         // Interstitial ad failed to load
         // AppLovin recommends that you retry with exponentially higher delays, up to a maximum delay (in this case 64 seconds)
-        isAdLoading = false;
         retryAttempt++;
         double retryDelay = Math.Pow(2, Math.Min(6, retryAttempt));
         Debug.Log($"插屏广告加载失败 :" + errorInfo.Message);

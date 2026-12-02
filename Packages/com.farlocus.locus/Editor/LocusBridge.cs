@@ -631,8 +631,6 @@ namespace Locus
                 return;
 
             NativeStartIfEnabled();
-            if (!IsNativeBridgeActive)
-                Debug.LogError("[Locus] Native broker bridge is required but did not start.");
         }
 
         public static void Stop()

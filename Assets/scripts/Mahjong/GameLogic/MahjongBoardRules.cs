@@ -9,13 +9,19 @@ namespace MahjongGame.GameLogic
     public sealed class MahjongBoardRules
     {
         private readonly MahjongGameModel model; // 当前参与判定的游戏数据
+        private readonly bool coverOnly;
 
         /// <summary>
         /// 创建牌面规则服务。调用前必须提供有效游戏数据。
         /// </summary>
-        public MahjongBoardRules(MahjongGameModel model)
+        public MahjongBoardRules(MahjongGameModel model) : this(model, coverOnly: false)
+        {
+        }
+
+        public MahjongBoardRules(MahjongGameModel model, bool coverOnly)
         {
             this.model = model ?? throw new ArgumentNullException(nameof(model));
+            this.coverOnly = coverOnly;
         }
 
         /// <summary>
@@ -32,7 +38,8 @@ namespace MahjongGame.GameLogic
             for (int i = 0; i < model.Cards.Count; i++)
             {
                 MahjongCardModel other = model.Cards[i];
-                if (other.State != MahjongCardState.OnBoard || other.Layer <= card.Layer)
+                if (other.State != MahjongCardState.OnBoard ||
+                    (coverOnly ? other.Layer != card.Layer + 1 : other.Layer <= card.Layer))
                 {
                     continue;
                 }
@@ -53,6 +60,11 @@ namespace MahjongGame.GameLogic
         /// </summary>
         public bool HasBothSideNeighbors(int cardInstanceId)
         {
+            if (coverOnly)
+            {
+                return false;
+            }
+
             MahjongCardModel card = model.GetCard(cardInstanceId);
             if (card == null || card.State != MahjongCardState.OnBoard)
             {

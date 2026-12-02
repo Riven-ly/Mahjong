@@ -2524,6 +2524,25 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 577da25ccdd0b864d8cd981cb9c13d77, type: 3}
   - {fileID: 8300000, guid: 45bd1569fde51cc42a7284ec58261089, type: 3}
   - {fileID: 8300000, guid: 79c057f40ee87934192e315e70a446f3, type: 3}
+  mahjongTileTap: {fileID: 8300000, guid: a6c41709d3a4c314bafcb5ec43a70757, type: 3}
+  mahjongTileLocked: {fileID: 8300000, guid: 5e666f6cb886f9b41b440a9c64ef7f8f, type: 3}
+  mahjongMatchSound: {fileID: 8300000, guid: aa941986899e4574ca5e25191484771a, type: 3}
+  mahjongComboStage1: {fileID: 8300000, guid: 09abecaec8bcb354cabebac659694927, type: 3}
+  mahjongComboStage2: {fileID: 8300000, guid: 7aa86a22df47cbc46865a52e53f58878, type: 3}
+  mahjongComboStage3: {fileID: 8300000, guid: eeb21e83877f6444e8c0db96216ef74b, type: 3}
+  mahjongComboStage4: {fileID: 8300000, guid: 58c553e56765077478319287eb2cb493, type: 3}
+  mahjongComboStage5: {fileID: 8300000, guid: 45a076c6f5aff3f4a9ad50a2195cb45c, type: 3}
+  mahjongFullComboSound: {fileID: 8300000, guid: fed243af43c558b4ab015c60d2134000, type: 3}
+  mahjongSlotFullSound: {fileID: 8300000, guid: ec454457bb009224eb53135aa3605a4b, type: 3}
+  mahjongRoundWinSound: {fileID: 8300000, guid: 72834a10dab557c41ad493a00e76710a, type: 3}
+  mahjongShuffleSound: {fileID: 8300000, guid: e9b16fb238d973c40af71e024cc5198e, type: 3}
+  mahjongPraiseVoices:
+  - {fileID: 8300000, guid: 7c7cc4e9dab4e2d4db618667ba64ac21, type: 3}
+  - {fileID: 8300000, guid: 60866400ded0c5d459b41b45a2d70fe9, type: 3}
+  - {fileID: 8300000, guid: 06251061c3194e04eace29c570e85774, type: 3}
+  - {fileID: 8300000, guid: 7b683f40b9f1e814fa4c50c50c583028, type: 3}
+  - {fileID: 8300000, guid: 3092873799a235b489cace4fc5186bd3, type: 3}
+  - {fileID: 8300000, guid: bbf40b0570d06204f9802cb8fc0857b1, type: 3}
 --- !u!114 &5667027006522896830
 MonoBehaviour:
   m_ObjectHideFlags: 0

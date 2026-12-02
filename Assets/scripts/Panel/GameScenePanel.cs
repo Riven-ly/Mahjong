@@ -24,11 +24,7 @@ public class GameScenePanel : UIBase,IEventListener
     public GameSceneItem_Exchange gameSceneItem_Exchange;
     public GameSceneItem_Hint gameSceneItem_Hint;
     public GameSceneItem_Return gameSceneItem_Return;
-    [SerializeField] private Transform health1; // 第一格生命节点
-    [SerializeField] private Transform health2; // 第二格生命节点
-    [SerializeField] private Transform health3; // 第三格生命节点
-
-    private readonly CanvasGroup[] healthCanvasGroups = new CanvasGroup[3]; // 三格生命的淡出控制组件
+    [SerializeField] private Transform health1;
 
     private const string FirstGameGuideCompletedKey = "FirstGameGuideCompleted"; // 首关新手引导完成标记
     private const string FirstGameStageProgressKey = "FirstGameStageProgress"; // 首关新手引导小关卡进度
@@ -40,6 +36,8 @@ public class GameScenePanel : UIBase,IEventListener
     private int firstGameStageIndex; // 首关当前正在玩的小关卡序号，从 1 开始
     private int levelEntryVersion;
     private UIBase levelEntryPopup;
+    private Tween victoryTransition;
+    private bool boardWon;
     public bool IsEnteringLevel { get; private set; }
 
     private static readonly string[] FirstGameStageTextKeys =
@@ -73,14 +71,19 @@ public class GameScenePanel : UIBase,IEventListener
     }
 
     /// <summary>
-    /// 初始化安全区与生命显示引用。
+    /// 初始化安全区并隐藏旧版生命指示。
     /// </summary>
     private void Awake()
     {
+        const float NotchOffsetAdjustment = 60f;
         RectTransform rect = root.GetComponent<RectTransform>();
-        float topBlockHeight = Screen.height - Screen.safeArea.yMax;
-        rect.offsetMax = new Vector2(0, -topBlockHeight);
-        InitializeHealthCanvasGroups();
+        float topBlockHeight = Mathf.Max(0f, Screen.height - Screen.safeArea.yMax);
+        float notchAdjustment = Mathf.Min(topBlockHeight, NotchOffsetAdjustment);
+        rect.offsetMax = new Vector2(0f, -topBlockHeight + notchAdjustment);
+
+
+        if (health1 != null)
+            health1.parent.gameObject.SetActive(false);
     }
     /// <summary>
     /// 注册设置按钮事件。
@@ -107,10 +110,8 @@ public class GameScenePanel : UIBase,IEventListener
     private void OnEnable()
     {
         isOpen = false;
-        EventManager.Instance.RegisterListener(GameEvent.MahjongGameWon, this);
         EventManager.Instance.RegisterListener(GameEvent.MahjongGameLost, this);
         EventManager.Instance.RegisterListener(GameEvent.StopHintAnim, this);
-        gameplayView.HealthChanged += RefreshHealth;
         gameplayView.RemainingPairsChanged += RefreshMajiangNum;
     }
 
@@ -125,10 +126,9 @@ public class GameScenePanel : UIBase,IEventListener
             CancelLevelEntry();
             gameplayView.StopGameplay();
         }
-        EventManager.Instance.UnregisterListener(GameEvent.MahjongGameWon, this);
+        CancelVictoryTransition();
         EventManager.Instance.UnregisterListener(GameEvent.MahjongGameLost, this);
         EventManager.Instance.UnregisterListener(GameEvent.StopHintAnim, this);
-        gameplayView.HealthChanged -= RefreshHealth;
         gameplayView.RemainingPairsChanged -= RefreshMajiangNum;
     }
 
@@ -165,7 +165,7 @@ public class GameScenePanel : UIBase,IEventListener
         int configLevel = ResolveLevelConfig(playerLevel);
         levelText.text = LanguageManager.Instance.GetText("Level") + $" {displayLevel}";
 
-        RefreshHealth(MahjongViewConfig.InitialHealth);
+        boardWon = false;
 
         bool sceneItemsVisible = playerLevel >= SceneItemsUnlockLevel;
         gameSceneItem_Exchange.gameObject.SetActive(sceneItemsVisible);
@@ -190,7 +190,7 @@ public class GameScenePanel : UIBase,IEventListener
         }
         MahjongLevelDefinition level = IsFirstGameTutorial
             ? LoadFirstGameStage(LoadFirstGameStageIndex())
-            : MahjongLevelCatalogLoader.GetLevel(configLevel);
+            : MahjongLevelCatalogLoader.GetOpeningLevel(playerLevel) ?? MahjongLevelCatalogLoader.GetLevel(configLevel);
         int loadedConfigLevel = level != null ? level.level : -1;
         Debug.Log($"[LevelDebug] 当前数据关卡={playerLevel}，游戏显示关卡={displayLevel}，实际配置关卡={loadedConfigLevel}");
         gameplayView.PrepareNewGame(level);
@@ -210,6 +210,7 @@ public class GameScenePanel : UIBase,IEventListener
 
     private void BeginLevelEntry(Action prepareLevel, bool closeFirst = false, Action afterLevelTip = null)
     {
+        CancelVictoryTransition();
         if (IsEnteringLevel)
             CancelLevelEntry();
 
@@ -347,6 +348,7 @@ public class GameScenePanel : UIBase,IEventListener
             return;
         }
 
+        boardWon = false;
         gameplayView.PrepareNewGame(LoadFirstGameStage(firstGameStageIndex + 1), hideBoardForEntrance: false);
         gameplayView.CompleteLevelEntry();
         TryOpenFirstGameGuide();
@@ -357,6 +359,7 @@ public class GameScenePanel : UIBase,IEventListener
     /// </summary>
     public override void Hide()
     {
+        CancelVictoryTransition();
         CancelLevelEntry();
         gameplayView.StopGameplay();
         base.Hide();
@@ -383,38 +386,47 @@ public class GameScenePanel : UIBase,IEventListener
         }, closeFirst: true, afterLevelTip: afterLevelTip);
     }
 
-    /// <summary>
-    /// 缓存三格生命的 CanvasGroup 引用。
-    /// </summary>
-    private void InitializeHealthCanvasGroups()
+    public bool ShowSlotFull(Func<bool> returnLastTwoCards)
     {
-        healthCanvasGroups[0] = health1.GetComponent<CanvasGroup>();
-        healthCanvasGroups[1] = health2.GetComponent<CanvasGroup>();
-        healthCanvasGroups[2] = health3.GetComponent<CanvasGroup>();
+        return UIManager.Instance.TryOpenUI<GameLostPanel>(new GameLostPanel.SlotFullOptions(
+            returnLastTwoCards,
+            () => ResetGame(closeFirst: true)));
     }
 
-    /// <summary>
-    /// 刷新三格生命显示；扣血时将失去的生命淡出。
-    /// </summary>
-    private void RefreshHealth(int remainingHealth)
+    public void ReportBoardWon()
     {
-        for (int i = 0; i < healthCanvasGroups.Length; i++)
+        if (boardWon || !isActiveAndEnabled)
+            return;
+
+        boardWon = true;
+        bool isTutorial = IsFirstGameTutorial;
+        bool advancesTutorial = isTutorial && firstGameStageIndex < TutorialStageCatalogLoader.StageCount;
+        if (!advancesTutorial)
+            EventManager.Instance.TriggerEvent(GameEvent.MahjongGameWon);
+
+        UIManager.Instance.OpenUIMask();
+        float victoryDelay = advancesTutorial ? 1.5f : 0.45f;
+        victoryTransition = DOTween.Sequence().SetUpdate(true).AppendInterval(victoryDelay).AppendCallback(() =>
         {
-            CanvasGroup healthCanvasGroup = healthCanvasGroups[i];
-            bool active = i < remainingHealth;
-            healthCanvasGroup.DOKill();
-            if (active)
-            {
-                healthCanvasGroup.gameObject.SetActive(true);
-                healthCanvasGroup.alpha = 1f;
-            }
-            else if (healthCanvasGroup.gameObject.activeSelf)
-            {
-                healthCanvasGroup.DOFade(0f, MahjongViewConfig.HealthFadeDuration)
-                    .OnComplete(() => healthCanvasGroup.gameObject.SetActive(false));
-            }
-        }
-    } 
+            victoryTransition = null;
+            UIManager.Instance.HideUIMask();
+            if (isTutorial)
+                OnFirstGameStageCleared();
+            else
+                UIManager.Instance.OpenUI<GameWinPanel>();
+        });
+    }
+
+    private void CancelVictoryTransition()
+    {
+        if (victoryTransition == null)
+            return;
+
+        victoryTransition.Kill();
+        victoryTransition = null;
+        if (UIManager.Instance != null)
+            UIManager.Instance.HideUIMask();
+    }
 
     private void RefreshMajiangNum(int remainingPairs)
     {
@@ -427,7 +439,7 @@ public class GameScenePanel : UIBase,IEventListener
     public void TryOpenFirstGameGuide()
     {
         if (HasShownFirstGameGuide(firstGameStageIndex) ||
-            !gameplayView.TryShowFirstGameGuide(
+            !gameplayView.TryGetFirstGameGuideTargets(
                 out int firstTargetCardId,
                 out RectTransform firstTargetRectTransform,
                 out int secondTargetCardId,
@@ -518,20 +530,6 @@ public class GameScenePanel : UIBase,IEventListener
     {
         switch (eventType)
         {
-            case GameEvent.MahjongGameWon:
-                UIManager.Instance.OpenUIMask();
-                DOTween.Sequence().AppendInterval(1f).AppendCallback(() =>
-                {
-                    UIManager.Instance.HideUIMask();
-                    if (IsFirstGameTutorial && firstGameStageIndex < TutorialStageCatalogLoader.StageCount)
-                    {
-                        OnFirstGameStageCleared();
-                        return;
-                    }
-
-                    UIManager.Instance.OpenUI<GameWinPanel>();
-                });
-                break;
             case GameEvent.MahjongGameLost:
                 UIManager.Instance.OpenUI<GameLostPanel>();
                 break;

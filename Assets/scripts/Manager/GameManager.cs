@@ -46,7 +46,7 @@ public class GameManager : MonoBehaviour
     private void Start()
     {
         PlayGuoChang(false);
-        BeforeCreatMahjongCells();
+        StartCoroutine(PrewarmMahjongCells());
     }
 
     public void Init(Action onStartupDoorClosed = null)
@@ -143,15 +143,29 @@ public class GameManager : MonoBehaviour
         return $"{m:D2}:{s:D2}";
     }
 
-    private void BeforeCreatMahjongCells()
+    private IEnumerator PrewarmMahjongCells()
     {
-        beforeMahjongCells = new List<MahjongCell>();
-        for (int i = 0; i < 33; i++)
+        const int poolSize = 33;
+        const int cellsPerFrame = 4;
+
+        beforeMahjongCells = new List<MahjongCell>(poolSize);
+        Transform parent = UIManager.Instance.GameScene;
+        int created = 0;
+        while (created < poolSize)
         {
-            var obj = Instantiate(mahjongCellPrefab, UIManager.Instance.GameScene);
-            obj.transform.localPosition = Vector3.zero;
-            obj.gameObject.SetActive(false);
-            beforeMahjongCells.Add(obj.GetComponent<MahjongCell>());
+            yield return null;
+            // The gameplay view clears the list once it takes ownership of the pool.
+            if (beforeMahjongCells == null)
+                yield break;
+
+            int batchEnd = Mathf.Min(created + cellsPerFrame, poolSize);
+            for (; created < batchEnd; created++)
+            {
+                var cell = Instantiate(mahjongCellPrefab, parent);
+                cell.transform.localPosition = Vector3.zero;
+                cell.gameObject.SetActive(false);
+                beforeMahjongCells.Add(cell);
+            }
         }
     }
 

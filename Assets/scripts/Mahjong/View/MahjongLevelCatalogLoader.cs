@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using MahjongGame.GameLogic;
 using MahjongGame.Model;
 using Newtonsoft.Json;
 using UnityEngine;
@@ -12,10 +13,40 @@ namespace MahjongGame.View
     public static class MahjongLevelCatalogLoader
     {
         private const int ExcludedFallbackLevelCount = 10; // 兜底选关时排除的前置关卡数量
+        private const string OpeningLevelResourcePath = "Mahjong/OpeningLevels";
+        private const int FirstOpeningLevel = 2;
+        private const int LastOpeningLevel = 40;
+        private static MahjongLevelCatalog openingCatalog;
         private static MahjongLevelCatalog catalog; // 已加载的关卡目录缓存
         private static Dictionary<int, MahjongLevelDefinition> levelsById; // 关卡编号到配置的查询缓存
         private static List<MahjongLevelDefinition> fallbackLevels; // 排除简单关后的随机兜底候选关卡
         private static Dictionary<int, MahjongLevelDefinition> sessionFallbackLevels = new Dictionary<int, MahjongLevelDefinition>(); // 当前应用会话内按玩家等级缓存的随机兜底关卡
+
+        /// <summary>
+        /// 按实际玩家等级获取开局固定棋盘。首关和第 40 关之后沿用原有入口。
+        /// </summary>
+        public static MahjongLevelDefinition GetOpeningLevel(int playerLevel)
+        {
+            if (playerLevel < FirstOpeningLevel || playerLevel > LastOpeningLevel)
+                return null;
+
+            if (openingCatalog == null)
+            {
+                TextAsset asset = Resources.Load<TextAsset>(OpeningLevelResourcePath);
+                openingCatalog = asset != null
+                    ? JsonConvert.DeserializeObject<MahjongLevelCatalog>(asset.text)
+                    : new MahjongLevelCatalog();
+            }
+
+            MahjongLevelDefinition source = openingCatalog.levels.Find(level => level.level == playerLevel);
+            if (source == null)
+            {
+                Debug.LogError($"缺少开局关卡配置 {playerLevel}，将使用原有棋盘。");
+                return null;
+            }
+
+            return CreateRuntimeLevel(source, openingCatalog.cardTypeIds);
+        }
 
         /// <summary>
         /// 按玩家等级获取关卡；缺失对应等级时在当前应用会话内随机并固定一关。
@@ -25,33 +56,33 @@ namespace MahjongGame.View
             EnsureLoaded();
             if (levelsById.TryGetValue(playerLevel, out MahjongLevelDefinition levelDefinition))
             {
-                return CreateRuntimeLevel(levelDefinition);
+                return CreateRuntimeLevel(levelDefinition, catalog.cardTypeIds);
             }
 
             if (sessionFallbackLevels.TryGetValue(playerLevel, out MahjongLevelDefinition fallbackLevel))
             {
-                return CreateRuntimeLevel(fallbackLevel);
+                return CreateRuntimeLevel(fallbackLevel, catalog.cardTypeIds);
             }
 
             fallbackLevel = fallbackLevels[UnityEngine.Random.Range(0, fallbackLevels.Count)];
             sessionFallbackLevels.Add(playerLevel, fallbackLevel);
             Debug.LogWarning($"未找到玩家等级{playerLevel}对应关卡，当前会话随机使用关卡{fallbackLevel.level}。");
-            return CreateRuntimeLevel(fallbackLevel);
+            return CreateRuntimeLevel(fallbackLevel, catalog.cardTypeIds);
         }
 
         /// <summary>
-        /// 根据关卡牌位生成本局随机两两配对牌面。
+        /// 根据关卡配置复制固定牌型，或生成本局随机两两配对牌面。
         /// </summary>
-        private static MahjongLevelDefinition CreateRuntimeLevel(MahjongLevelDefinition levelDefinition)
+        private static MahjongLevelDefinition CreateRuntimeLevel(MahjongLevelDefinition levelDefinition, IReadOnlyList<int> cardTypeIds)
         {
             if (levelDefinition == null)
             {
                 return null;
             }
 
-            MahjongLevelDefinition randomizedLevel = MahjongGame.GameLogic.MahjongLevelRandomizer.CreateRandomizedLevel(
+            MahjongLevelDefinition randomizedLevel = MahjongLevelRandomizer.CreateRandomizedLevel(
                 levelDefinition,
-                catalog.cardTypeIds,
+                cardTypeIds,
                 new System.Random(unchecked(Environment.TickCount * 31 + levelDefinition.level)));
             return randomizedLevel ?? levelDefinition;
         }

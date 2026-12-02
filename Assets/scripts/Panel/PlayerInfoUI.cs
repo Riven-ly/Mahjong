@@ -26,9 +26,11 @@ public class PlayerInfoUI : UIBase,IEventListener
 
     private void Awake()
     {
+        const float NotchOffsetAdjustment = 60f;
         RectTransform rect = GetComponent<RectTransform>();
-        float topBlockHeight = Screen.height - Screen.safeArea.yMax;
-        rect.offsetMax = new Vector2(0, -topBlockHeight);
+        float topBlockHeight = Mathf.Max(0f, Screen.height - Screen.safeArea.yMax);
+        float notchAdjustment = Mathf.Min(topBlockHeight, NotchOffsetAdjustment);
+        rect.offsetMax = new Vector2(0f, -topBlockHeight + notchAdjustment);
     }
 
     private void OnEnable()

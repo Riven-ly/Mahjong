@@ -28,7 +28,7 @@ public class RewardAdButton : MonoBehaviour
 
         UpdateAdsBtnState(true);
         isGetAdsReward = false;
-        adIcon.gameObject.SetActive(GameManager.Instance.playerInfo.level >= 5);
+        adIcon.gameObject.SetActive(AdManager.RequiresRewardedAd);
     }
 
     private void AdsOnClick()

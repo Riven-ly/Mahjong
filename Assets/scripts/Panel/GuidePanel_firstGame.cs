@@ -85,17 +85,22 @@ public class GuidePanel_firstGame : UIBase
     /// </summary>
     private void SelectGuideCard()
     {
+        if (guideData == null)
+            return;
+
         if (!isGuidingSecondCard)
         {
+            if (!guideData.gameplayView.SelectFirstGameGuideCard(guideData.firstTargetCardId))
+                return;
+
             TrackGuideClickStart();
-            guideData.gameplayView.SelectFirstGameGuideCard(guideData.firstTargetCardId);
             isGuidingSecondCard = true;
             UpdateGuidePosition(guideData.secondTargetRectTransform);
             return;
         }
 
-        guideData.gameplayView.SelectFirstGameGuideCard(guideData.secondTargetCardId);
-        Hide();
+        if (guideData.gameplayView.SelectFirstGameGuideCard(guideData.secondTargetCardId))
+            Hide();
     }
 
     private void TrackGuideClickStart()

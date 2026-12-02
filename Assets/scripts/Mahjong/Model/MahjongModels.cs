@@ -23,7 +23,8 @@ namespace MahjongGame.Model
         Ready,
         Playing,
         Won,
-        Lost
+        Lost,
+        SlotFull
     }
 
     /// <summary>
@@ -142,7 +143,7 @@ namespace MahjongGame.Model
     }
 
     /// <summary>
-    /// 麻将底部卡槽的纯数据模型。
+    /// 麻将顶部卡槽的纯数据模型。
     /// </summary>
     [Serializable]
     public sealed class MahjongSlotModel
@@ -211,7 +212,7 @@ namespace MahjongGame.Model
 
         public IReadOnlyList<MahjongCardModel> Cards => cards; // 本局只读卡牌列表
         public MahjongLevelDefinition LevelDefinition { get; } // 本局使用的关卡配置
-        public MahjongSlotModel Slot { get; } // 本局底部卡槽数据
+        public MahjongSlotModel Slot { get; } // 本局顶部卡槽数据
         public MahjongGameState State { get; private set; } // 当前游戏状态
 
         /// <summary>

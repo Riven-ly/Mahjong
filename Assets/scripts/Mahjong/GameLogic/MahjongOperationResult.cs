@@ -17,7 +17,9 @@ namespace MahjongGame.GameLogic
         CardBlockedByBothSides,
         SlotFull,
         NoMatchingCardInSlot,
-        FeatureNotImplemented
+        FeatureNotImplemented,
+        NoCardInSlot,
+        EliminationInProgress
     }
 
     /// <summary>
@@ -31,7 +33,11 @@ namespace MahjongGame.GameLogic
         public MahjongOperationFailure Failure { get; } // 操作失败原因
         public int MovedCardId { get; } // 本次进入卡槽的卡牌实例ID
         public IReadOnlyList<int> SlotCardIdsBeforeElimination { get; } // 本次入槽完成且尚未消除时的卡槽卡牌实例ID列表
+        public IReadOnlyList<int> SlotCardIdsAfterElimination { get; } // 本次操作及配对结算后的卡槽顺序
         public IReadOnlyList<int> EliminatedCardIds { get; } // 本次消除的卡牌实例ID列表
+        public IReadOnlyList<int> ReturnedCardIds { get; } // 本次从槽尾取回的卡牌，顺序从右到左
+        public bool TriggeredSlotFull { get; }
+        public bool TriggeredPerfectClear { get; }
         public MahjongGameState GameState { get; } // 操作完成后的游戏状态
 
         /// <summary>
@@ -43,13 +49,20 @@ namespace MahjongGame.GameLogic
             int movedCardId,
             IReadOnlyList<int> slotCardIdsBeforeElimination,
             IReadOnlyList<int> eliminatedCardIds,
-            MahjongGameState gameState)
+            MahjongGameState gameState,
+            IReadOnlyList<int> slotCardIdsAfterElimination = null,
+            IReadOnlyList<int> returnedCardIds = null,
+            bool triggeredPerfectClear = false)
         {
             Succeeded = succeeded;
             Failure = failure;
             MovedCardId = movedCardId;
             SlotCardIdsBeforeElimination = slotCardIdsBeforeElimination;
+            SlotCardIdsAfterElimination = slotCardIdsAfterElimination ?? slotCardIdsBeforeElimination;
             EliminatedCardIds = eliminatedCardIds;
+            ReturnedCardIds = returnedCardIds ?? EmptyCardIds;
+            TriggeredSlotFull = succeeded && gameState == MahjongGameState.SlotFull;
+            TriggeredPerfectClear = triggeredPerfectClear;
             GameState = gameState;
         }
 
@@ -60,7 +73,10 @@ namespace MahjongGame.GameLogic
             MahjongGameState gameState,
             int movedCardId = 0,
             IReadOnlyList<int> slotCardIdsBeforeElimination = null,
-            IReadOnlyList<int> eliminatedCardIds = null)
+            IReadOnlyList<int> eliminatedCardIds = null,
+            IReadOnlyList<int> slotCardIdsAfterElimination = null,
+            IReadOnlyList<int> returnedCardIds = null,
+            bool triggeredPerfectClear = false)
         {
             return new MahjongOperationResult(
                 true,
@@ -68,7 +84,10 @@ namespace MahjongGame.GameLogic
                 movedCardId,
                 slotCardIdsBeforeElimination ?? EmptyCardIds,
                 eliminatedCardIds ?? EmptyCardIds,
-                gameState);
+                gameState,
+                slotCardIdsAfterElimination,
+                returnedCardIds,
+                triggeredPerfectClear);
         }
 
         /// <summary>

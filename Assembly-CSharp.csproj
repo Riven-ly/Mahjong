@@ -92,6 +92,7 @@
     <Compile Include="Assets\scripts\Tx\UI\Task1Slider.cs" />
     <Compile Include="Assets\scripts\Mahjong\View\TutorialStageCatalogLoader.cs" />
     <Compile Include="Assets\scripts\Tx\UI\UiJellyClickAnimation.cs" />
+    <Compile Include="Assets\scripts\Mahjong\View\MahjongReferenceBoardEmoji.cs" />
     <Compile Include="Assets\scripts\Tx\Sdk\AcSelectContainer.cs" />
     <Compile Include="Assets\scripts\AB\ABResManager.cs" />
     <Compile Include="Assets\scripts\Panel\GameWinPanel.cs" />
@@ -107,6 +108,7 @@
     <Compile Include="Assets\scripts\Tx\UI\PhaseTaskPanel.cs" />
     <Compile Include="Assets\scripts\language\IndonesianLanguageConfig.cs" />
     <Compile Include="Assets\scripts\sceneitem\AddSceneItemPanel.cs" />
+    <Compile Include="Assets\scripts\Mahjong\View\MahjongComboEdgeGlow.cs" />
     <Compile Include="Assets\scripts\Tx\Domain\PhaseTaskSaveData.cs" />
     <Compile Include="Assets\scripts\Tx\UI\Task3Slider.cs" />
     <Compile Include="Assets\scripts\Task\TaskManager.cs" />
@@ -119,6 +121,7 @@
     <Compile Include="Assets\scripts\sceneitem\GameSceneItem_Hint.cs" />
     <Compile Include="Assets\scripts\EventSystem\GameEvent.cs" />
     <Compile Include="Assets\scripts\Tx\UI\SpecialBonusPop.cs" />
+    <Compile Include="Assets\scripts\Mahjong\View\MahjongReferenceShuffleProfile.cs" />
     <Compile Include="Assets\scripts\TwoPointMiddle.cs" />
     <Compile Include="Assets\scripts\Tx\Domain\PhaseTaskTypes.cs" />
     <Compile Include="Assets\scripts\Mahjong\View\MahjongCell.cs" />
@@ -129,6 +132,8 @@
     <Compile Include="Assets\scripts\Tx\UI\TxWithdrawBar.cs" />
     <Compile Include="Assets\scripts\Manager\UIManager.cs" />
     <Compile Include="Assets\scripts\Ad\RewardAdButton.cs" />
+    <Compile Include="Assets\scripts\Mahjong\View\MahjongGameplayView.Slot.cs" />
+    <Compile Include="Assets\scripts\Mahjong\View\MahjongReferenceSlotEffectAssets.cs" />
     <Compile Include="Assets\scripts\Tx\Domain\PhaseTaskPresentation.cs" />
     <Compile Include="Assets\scripts\Panel\GameLostPanel.cs" />
     <Compile Include="Assets\scripts\Mahjong\GameLogic\MahjongLayoutGenerator.cs" />
@@ -141,10 +146,14 @@
     <Compile Include="Assets\scripts\Panel\GameScenePanel.cs" />
     <Compile Include="Assets\scripts\Tx\Sdk\AcType.cs" />
     <Compile Include="Assets\scripts\Mahjong\View\MahjongCardColorUtility.cs" />
+    <Compile Include="Assets\scripts\Mahjong\View\MahjongReferenceSlotEffects.cs" />
+    <Compile Include="Assets\scripts\Effect\TextOutline.cs" />
     <Compile Include="Assets\scripts\Tx\UI\Task2Slider.cs" />
     <Compile Include="Assets\scripts\Tx\TxSaveKeys.cs" />
     <Compile Include="Assets\scripts\Tx\Sdk\SdkNoticeItem.cs" />
+    <Compile Include="Assets\scripts\Mahjong\View\MahjongReferenceTextGradient.cs" />
     <Compile Include="Assets\scripts\Tx\Runtime\PlayAmountService.cs" />
+    <Compile Include="Assets\scripts\Mahjong\View\MahjongReferenceTrayRimImage.cs" />
     <Compile Include="Assets\scripts\Panel\LevelEntrancePanel.cs" />
     <Compile Include="Assets\scripts\Task\TaskItem.cs" />
     <Compile Include="Assets\scripts\Tx\Runtime\PhaseTaskRuntime.cs" />
@@ -162,10 +171,12 @@
     <Compile Include="Assets\RewardsComboEffects\Runtime\ComboEffectPlayer.cs" />
     <Compile Include="Assets\scripts\language\MultilingualText.cs" />
     <Compile Include="Assets\scripts\Tx\Domain\PlayerProfileService.cs" />
+    <Compile Include="Assets\scripts\Mahjong\View\MahjongGameplayView.Shuffle.cs" />
     <Compile Include="Assets\scripts\Mahjong\GameLogic\MahjongLevelValidator.cs" />
     <Compile Include="Assets\scripts\Panel\GeneralTipsPanel.cs" />
     <Compile Include="Assets\guochang\Runtime\CashParticleUIPlayer.cs" />
     <Compile Include="Assets\scripts\Tx\UI\Task4Slider.cs" />
+    <Compile Include="Assets\scripts\Mahjong\View\MahjongSlotPresentation.cs" />
     <Compile Include="Assets\scripts\Tx\UI\LevelPopup.cs" />
     <Compile Include="Assets\scripts\Tx\UI\PhaseTaskItem.cs" />
     <Compile Include="Assets\scripts\Tx\UI\CandyPanel.cs" />
@@ -188,6 +199,7 @@
     <Compile Include="Assets\RewardsComboEffects\Runtime\MatchEffectPlayer.cs" />
     <Compile Include="Assets\scripts\Tx\UI\RecordPop.cs" />
     <Compile Include="Assets\scripts\Tx\Runtime\PhaseTaskEvents.cs" />
+    <Compile Include="Assets\scripts\Mahjong\View\MahjongSlotShape.cs" />
     <Compile Include="Assets\scripts\Panel\GameLoadingPanel.cs" />
     <Compile Include="Assets\RewardsComboEffects\Runtime\ComboEffectDemo.cs" />
     <Compile Include="Assets\scripts\Tx\UI\LevelTaskTipData.cs" />
@@ -198,6 +210,7 @@
   <ItemGroup>
     <None Include="Assets\Shader\SpineRuntime\CGIncludes\Spine-Skeleton-Tint-Common.cginc" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro.cginc" />
+    <None Include="Assets\Font\Rubik-OFL.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile Overlay.shader" />
     <None Include="Assets\RecoveredRuntimeShaders\TMP\TMP_SDF.shader" />
     <None Include="Assets\MahjongBlastGoldSides\Shaders\Additive.shader" />
@@ -236,6 +249,7 @@
     <None Include="Assets\Shader\SpineRuntime\Sprite\CGIncludes\ShaderShared.cginc" />
     <None Include="Assets\Shader\SpineRuntime\Sprite\CGIncludes\SpriteVertexLighting.cginc" />
     <None Include="Assets\Shader\SpineRuntime\CGIncludes\Spine-BlendModes-NormalPass.cginc" />
+    <None Include="Assets\Resources\Mahjong\ReferenceParticles\SourceParticleCompatibility.shader" />
     <None Include="Assets\MahjongBlastGoldSides\Shaders\Blend.shader" />
     <None Include="Assets\Shader\Spine_SkeletonGraphic.shader" />
     <None Include="Assets\SolarEngine\MainLand\se_mainland.txt" />
@@ -277,6 +291,7 @@
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF Overlay.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Bitmap-Mobile.shader" />
     <None Include="Assets\TextMesh Pro\Fonts\LiberationSans - OFL.txt" />
+    <None Include="Assets\Texture\MahjongCombo\UIAdditiveGlow.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile.shader" />
     <None Include="Assets\Resources\mahjongcore\art\effects\comboemoji\mj_xy.atlas.atlas.txt" />
     <None Include="Assets\RecoveredRuntimeShaders\TMP\TMP_SDF-Mobile.shader" />

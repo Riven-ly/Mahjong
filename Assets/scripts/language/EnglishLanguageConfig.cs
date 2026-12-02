@@ -100,9 +100,20 @@ public static class EnglishLanguageConfig
         {"AddSceneItemDesc", "Watch an ad to get 3 tools. Tap a tool when you want to use it."},
         {"WatchAdX3", "Watch Ad X3"},
         //首关小关卡引导
-        {"GuideMatchSymbols", "Match symbols to clear tile!"},
-        {"GuideUncoverHidden", "Match to uncover hidden tile!"},
-        {"GuideUnlockSide", "Match the side tiles to unlock other tiles!"},
+        {"GuideMatchSymbols", "Tap matching tiles to send them to the tray and clear the pair."},
+        {"GuideUncoverHidden", "Send matching tiles to the tray to uncover the hidden tile."},
+        {"GuideUnlockSide", "Send matching side tiles to the tray to open up the center."},
+        {"MahjongComboBroken", "Combo broken"},
+        {"MahjongTileLocked", "Locked"},
+        {"MahjongOneFreeSlot", "One slot left"},
+        {"MahjongSlotRescued", "Nice save!"},
+        {"SlotFullTitle", "Slots Full"},
+        {"SlotFullHeading", "All <color=#FFD522><size=82>4</size></color> slots are full!"},
+        {"SlotFullMessage", "Undo 2 tiles to keep playing,\nor restart this level."},
+        {"SlotFullReturnTwo", "Undo 2 Tiles"},
+        {"SlotFullRestart", "Restart"},
+        {"GameLostTitle", "Level Failed"},
+        {"GameLostMessage", "Restart this level to try again."},
         {"MatchesCount", "Matches: {0}"},
     };
 }

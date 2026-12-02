@@ -46,6 +46,8 @@ namespace MahjongGame.View
         private Canvas cellCanvas; // 当前卡牌独立排序画布
         private Action<MahjongCell> selectRequested; // 卡牌选择事件
         private bool isPointerEnabled; // 当前是否允许接收点击与射线
+        private bool blockedVisual;
+        private Tween unlockTween;
         private Color baseBackgroundColor;
         private Material baseBackgroundMaterial;
 
@@ -223,6 +225,7 @@ namespace MahjongGame.View
             TypeId = 0;
             selectRequested = null;
             isPointerEnabled = false;
+            blockedVisual = false;
             gameObject.SetActive(false);
             BlockedMaskObj.SetActive(false);
             SetSpecial(false);
@@ -242,11 +245,50 @@ namespace MahjongGame.View
         /// <summary>
         /// 设置卡牌被阻挡时的显示状态。调用前必须保证卡牌仍在牌面上。
         /// </summary>
-        public void SetBlocked(bool blocked, bool interactable)
+        public void SetBlocked(bool blocked, bool interactable, bool animateUnlock = false)
         {
-            BlockedMaskObj.gameObject.SetActive(blocked);
-            canvasGroup.alpha = blocked ? MahjongViewConfig.BlockedAlpha : MahjongViewConfig.NormalAlpha;
+            bool justUnlocked = blockedVisual && !blocked;
+            blockedVisual = blocked;
             SetInteractable(interactable);
+            if (blocked || !interactable)
+                unlockTween?.Kill();
+
+            if (justUnlocked && animateUnlock && interactable)
+            {
+                PlayUnlockPop();
+                return;
+            }
+
+            if (unlockTween == null)
+                ApplyBlockedVisual();
+        }
+
+        private void PlayUnlockPop()
+        {
+            Vector3 restScale = rectTransform.localScale;
+            Graphic mask = BlockedMaskObj.GetComponent<Graphic>();
+            Color maskColor = mask != null ? mask.color : Color.white;
+            float dimmedAlpha = canvasGroup.alpha;
+            unlockTween = DOVirtual.Float(0f, 1f, 0.22f, progress =>
+            {
+                canvasGroup.alpha = Mathf.Lerp(dimmedAlpha, MahjongViewConfig.NormalAlpha, progress);
+                rectTransform.localScale = restScale * (1f + 0.045f * Mathf.Sin(progress * Mathf.PI));
+                if (mask != null)
+                    mask.color = new Color(maskColor.r, maskColor.g, maskColor.b, maskColor.a * (1f - progress));
+            }).SetEase(Ease.Linear).SetUpdate(true).SetTarget(this).OnKill(() =>
+            {
+                unlockTween = null;
+                rectTransform.localScale = restScale;
+                if (mask != null)
+                    mask.color = maskColor;
+                ApplyBlockedVisual();
+            });
+        }
+
+        private void ApplyBlockedVisual()
+        {
+            BlockedMaskObj.SetActive(blockedVisual);
+            canvasGroup.alpha = blockedVisual ? MahjongViewConfig.BlockedAlpha : MahjongViewConfig.NormalAlpha;
         }
 
         /// <summary>
@@ -254,21 +296,28 @@ namespace MahjongGame.View
         /// </summary>
         public Sequence AnimateRejected()
         {
-            if (SettingPanel.IsVibrateEnabled)
-            {
-                //VibrationManager.Vibrate();
-            }
-            AudioManager.Instance.PlayMahjongCellMusic("cardShake");
+            AudioManager.Instance?.PlayMahjongTileLocked();
             DOTween.Kill(this);
+
+            Vector2 origin = rectTransform.anchoredPosition;
+            Quaternion rotation = rectTransform.localRotation;
+            Color originalTint = backgroundImage.color;
             return DOTween.Sequence()
-                .Append(transform.DOShakePosition(
-                    0.3f,
-                    new Vector3(8f, 0f, 0f),
-                    20,
-                    0f,
-                    false,
-                    false))
-                .SetTarget(this);
+                .Append(DOVirtual.Float(0f, 1f, 0.28f, progress =>
+                {
+                    float wave = Mathf.Sin(progress * Mathf.PI * 5f) * (1f - progress);
+                    rectTransform.anchoredPosition = origin + new Vector2(wave * 7f, -Mathf.Abs(wave) * 4f);
+                    rectTransform.localRotation = rotation * Quaternion.Euler(0f, 0f, -wave * 2.8f);
+                    backgroundImage.color = Color.Lerp(originalTint * new Color(0.75f, 0.75f, 0.75f), originalTint, progress);
+                }).SetEase(Ease.Linear))
+                .SetUpdate(true)
+                .SetTarget(this)
+                .OnKill(() =>
+                {
+                    rectTransform.anchoredPosition = origin;
+                    rectTransform.localRotation = rotation;
+                    backgroundImage.color = originalTint;
+                });
         }
 
         /// <summary>
@@ -336,8 +385,7 @@ namespace MahjongGame.View
             {
                 return;
             }
-            
-            AudioManager.Instance.PlayMahjongCellMusic("cardselect");
+
             if (SettingPanel.IsVibrateEnabled)
             {
                 VibrationManager.Vibrate();

@@ -91,7 +91,7 @@ public class GameWinPanel : UIBase
         c_text.text = $"{LanguageManager.Instance.GetText("ONLY")} {LanguageManager.Instance.GetText_Encrypt("Special_Diamond__unit")}{MathF.Round(c_V / (float)PlayerInfo.CurrencyUnitScale, 2)}";
 
         rewardAdButton.Init(AdsCallback, page_id, true);
-        AudioManager.Instance.PlaySceneSingleMusic("gamewin");
+        AudioManager.Instance.PlayMahjongRoundWon();
         OtherSdkManager.Instance.CustomEvent("level_complete", "level_id", GameManager.Instance.playerInfo.level);
         OtherSdkManager.Instance.CustomEvent("rewards_show", "show", "");
 

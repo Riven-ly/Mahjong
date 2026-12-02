@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Coffee.UIExtensions;
 using CashRewards.ComboEffects;
 using DG.Tweening;
 using MahjongGame.GameLogic;
@@ -10,7 +11,7 @@ namespace MahjongGame.View
     /// <summary>
     /// 麻将主玩法的视图协调组件。
     /// </summary>
-    public sealed class MahjongGameplayView : MonoBehaviour
+    public sealed partial class MahjongGameplayView : MonoBehaviour
     {
         private const int SpecialCardTypeId = 999; // 特殊麻将的类型ID
 
@@ -26,17 +27,8 @@ namespace MahjongGame.View
         [SerializeField] private RectTransform adaptivePointBottom; // 牌面允许区域的下边界锚点
         private readonly Dictionary<int, MahjongCell> cellViews = new Dictionary<int, MahjongCell>(); // 实例ID到卡牌视图的映射
         private readonly Stack<MahjongCell> cellPool = new Stack<MahjongCell>(); // 可复用的麻将卡牌视图池
-        private readonly Stack<ParticleSystem> eliminationEffectPool = new Stack<ParticleSystem>(); // 可复用的消除粒子特效池
-        private readonly List<ParticleSystem> eliminationEffects = new List<ParticleSystem>(); // 已创建的消除粒子特效集合
-        private RectTransform eliminationEffectRoot; // 消除粒子特效独立根节点
-        private RectTransform eliminationLayer; // 消除卡牌置顶表现层
-        private ParticleSystem eliminationEffectTemplate; // 消除粒子特效模板实例
         private MahjongGameLogic gameLogic; // 当前主玩法业务逻辑入口
-        private int selectedCardId; // 当前已选中等待配对的卡牌实例ID
-        private int remainingHealth; // 当前剩余生命数
         private int autoEliminationRemainingGroupCount; // 返回道具尚待自动消除的组数
-        private int activeEliminationCount; // 当前正在播放消除动画的组数
-        private int eliminatedCardCount; // 本局自上次随机奖励后累计消除的卡牌数量
         private int comboCount;
         private MahjongCellBackgroundStyle currentBackgroundStyle;
         private readonly List<MatchNewEffectPool> matchNewEffectPools = new List<MatchNewEffectPool>(); // 按颜色模板划分的可复用匹配特效池
@@ -94,8 +86,7 @@ namespace MahjongGame.View
                 GameManager.Instance.beforeMahjongCells = null;
             }
 
-            eliminationLayer = transform.Find("EliminationLayer") as RectTransform;
-            InitializeEliminationEffectPool();
+            authoredSlotScale = slotHost.localScale;
         }
 
         /// <summary>
@@ -105,21 +96,20 @@ namespace MahjongGame.View
         {
             StopGameplay();
             ClearCellViews();
-            eliminatedCardCount = 0;
             luckyLevelPlaySeconds = 0f;
             luckyLastCheckTime = Time.time;
-            selectedCardId = 0;
             comboCount = 0;
             currentBackgroundStyle = (MahjongCellBackgroundStyle)Random.Range(0, 4);
             SetMatchNewEffectsActive(false);
-            remainingHealth = MahjongViewConfig.InitialHealth;
             autoEliminationRemainingGroupCount = 0;
             ApplyBoardScale(levelDefinition);
-            gameLogic.StartNewGame(levelDefinition);
+            gameLogic.StartNewGame(levelDefinition, coverOnly: !IsFirstGameTutorialActive());
+            PrepareSlotView(levelDefinition, hideBoardForEntrance);
+            HealthChanged?.Invoke(MahjongViewConfig.InitialHealth);
             boardRoot.gameObject.SetActive(true);
             BuildBoardViews();
             MarkSpecialPair();
-            EnsurePlayablePair();
+            RefreshBoardStates();
             if (hideBoardForEntrance)
             {
                 boardRoot.gameObject.SetActive(false);
@@ -132,7 +122,7 @@ namespace MahjongGame.View
             int remainingCardCount = 0;
             for (int i = 0; i < gameLogic.Model.Cards.Count; i++)
             {
-                if (gameLogic.Model.Cards[i].State == MahjongCardState.OnBoard)
+                if (gameLogic.Model.Cards[i].State != MahjongCardState.Eliminated)
                 {
                     remainingCardCount++;
                 }
@@ -191,7 +181,7 @@ namespace MahjongGame.View
         {
             isEntryLocked = false;
             ResetIdleHintTimer();
-            SetBoardInput(true);
+            RefreshBoardStates();
         }
 
         /// <summary>
@@ -238,6 +228,7 @@ namespace MahjongGame.View
         public void StopGameplay()
         {
             isEntryLocked = true;
+            CancelBoardShuffle();
             StopHint();
             DOTween.Kill(this);
             foreach (KeyValuePair<int, MahjongCell> pair in cellViews)
@@ -257,16 +248,15 @@ namespace MahjongGame.View
             }
 
             SetBoardInput(false);
-            ResetEliminationEffects();
+            StopSlotView();
             ResetMatchNewEffects();
             if (autoEliminationRemainingGroupCount > 0)
             {
                 EndAutoElimination();
             }
 
-            selectedCardId = 0;
-            activeEliminationCount = 0;
             comboEffects?.Hide();
+            AudioManager.Instance?.StopMahjongComboFeedback();
         }
 
         /// <summary>
@@ -280,33 +270,18 @@ namespace MahjongGame.View
                 return;
             }
 
-            List<int> remainingCardIds = new List<int>();
-            for (int i = 0; i < gameLogic.Model.Cards.Count; i++)
-            {
-                MahjongCardModel card = gameLogic.Model.Cards[i];
-                if (card.State == MahjongCardState.OnBoard)
-                {
-                    remainingCardIds.Add(card.InstanceId);
-                }
-            }
-
-            if (remainingCardIds.Count == 0)
+            if (!IsStable())
             {
                 return;
             }
 
-            StopHint();
-            DOTween.Kill(this);
-            activeEliminationCount = 0;
-            selectedCardId = 0;
-            autoEliminationRemainingGroupCount = 0;
-
-            for (int i = 0; i < remainingCardIds.Count / MahjongConfig.MatchCount; i++)
+            int remainingPairs = CountRemainingPairs();
+            for (int i = 0; i < remainingPairs; i++)
             {
                 PhaseTaskService.NotifyArrowEscaped();
             }
 
-            MahjongGameState gameState = gameLogic.CompleteElimination(remainingCardIds);
+            MahjongGameState gameState = gameLogic.DebugCompleteLevel();
             ClearCellViews();
             TriggerGameResultEvent(gameState);
         }
@@ -322,7 +297,7 @@ namespace MahjongGame.View
                 return;
             }
 
-            if (isEntryLocked || activeEliminationCount != 0)
+            if (!IsStable())
             {
                 return;
             }
@@ -420,185 +395,119 @@ namespace MahjongGame.View
             }
         }
 
-        /// <summary>
-        /// 处理卡牌视图的点击选择、取消选择或配对消除。
-        /// </summary>
-        private void HandleCellSelectRequested(MahjongCell cell)
+        private void PlayComboEmoji(Vector3 worldPosition)
         {
-            if (isEntryLocked)
-            {
-                return;
-            }
-
-            ResetIdleHintTimer();
-            cell.SetHintEffectActive(false);
-            MahjongOperationFailure failure = gameLogic.ValidateSelectCard(cell.InstanceId);
-            if (failure != MahjongOperationFailure.None)
-            {
-                cell.AnimateRejected();
-                return;
-            }
-
-            if (selectedCardId == 0)
-            {
-                selectedCardId = cell.InstanceId;
-                cell.SetSelectionEffectActive(true);
-                return;
-            }
-
-            if (selectedCardId == cell.InstanceId)
-            {
-                selectedCardId = 0;
-                cell.SetSelectionEffectActive(false);
-                return;
-            }
-
-            MahjongCell firstCell = cellViews[selectedCardId];
-            MahjongOperationResult result = gameLogic.MarkPairForElimination(selectedCardId, cell.InstanceId);
-            selectedCardId = 0;
-            if (!result.Succeeded)
-            {
-                comboCount = 0;
-                firstCell.SetSelectionEffectActive(true);
-                cell.SetSelectionEffectActive(true);
-                SetBoardInput(false);
-                Sequence rejectSequence = DOTween.Sequence();
-                rejectSequence.Join(firstCell.AnimateRejected());
-                rejectSequence.Join(cell.AnimateRejected());
-                rejectSequence.AppendCallback(() =>
-                {
-                    firstCell.SetSelectionEffectActive(false);
-                    cell.SetSelectionEffectActive(false);
-                    StopHint();
-                    RefreshBoardStates();
-                });
-                if (result.Failure == MahjongOperationFailure.NoMatchingCardInSlot)
-                {
-                    remainingHealth--;
-                    HealthChanged?.Invoke(remainingHealth);
-                }
-
-                return;
-            }
-
-            StopHint();
-            firstCell.SetSelectionEffectActive(true);
-            cell.SetSelectionEffectActive(true);
-            PlayEliminationAnimation(result);
-        }
-
-        private void PlayComboEffect(Vector3 worldPosition)
-        {
-            if (comboEffects == null)
-            {
-                return;
-            }
-
-            comboEffects.transform.position = worldPosition;
-            comboEffects.PlayCombo(comboCount);
+            slotPresentation.PlayBoardEmoji(cheeringEmojiIndex, worldPosition);
+            cheeringEmojiIndex = (cheeringEmojiIndex + 1) % 6;
         }
 
         /// <summary>
         /// 单一颜色匹配特效的对象池。
         /// </summary>
-        private class MatchNewEffectPool
+        private sealed class MatchNewEffectPool
         {
             public GameObject Template;
-            public readonly Stack<GameObject> Idle = new Stack<GameObject>();
-            public readonly List<GameObject> Instances = new List<GameObject>();
+            public readonly Stack<MatchFragmentEffect> Idle = new Stack<MatchFragmentEffect>();
+            public readonly List<MatchFragmentEffect> Instances = new List<MatchFragmentEffect>();
         }
 
-        /// <summary>
-        /// 按当前关卡的卡牌背景颜色在指定世界坐标播放一次匹配特效。
-        /// </summary>
+        private sealed class MatchFragmentEffect
+        {
+            public GameObject Root;
+            public UIParticle Renderer;
+        }
+
         private void PlayMatchNewEffect(Vector3 worldPosition)
         {
             GameObject template = GetMatchNewEffect(currentBackgroundStyle);
             if (template == null)
-            {
                 return;
-            }
 
             MatchNewEffectPool pool = GetMatchNewEffectPool(template);
-            GameObject effect = pool.Idle.Count > 0 ? pool.Idle.Pop() : CreateMatchNewEffect(pool);
-            effect.transform.position = worldPosition;
-            effect.SetActive(true);
-            DOVirtual.DelayedCall(
-                    MahjongViewConfig.EliminationEffectDuration,
+            MatchFragmentEffect effect = pool.Idle.Count > 0 ? pool.Idle.Pop() : CreateMatchNewEffect(pool);
+            if (effect == null)
+                return;
+
+            effect.Root.transform.position = worldPosition;
+            effect.Root.SetActive(true);
+            effect.Renderer.Clear();
+            effect.Renderer.Play();
+            DOVirtual.DelayedCall(MahjongViewConfig.EliminationEffectDuration,
                     () => RecycleMatchNewEffect(pool, effect))
-                .SetTarget(effect);
+                .SetTarget(effect.Root);
         }
 
-        /// <summary>
-        /// 取得指定模板对应的特效对象池，首次使用时以模板本身作为初始实例。
-        /// </summary>
         private MatchNewEffectPool GetMatchNewEffectPool(GameObject template)
         {
-            for (int i = 0; i < matchNewEffectPools.Count; i++)
+            foreach (MatchNewEffectPool pool in matchNewEffectPools)
             {
-                if (matchNewEffectPools[i].Template == template)
-                {
-                    return matchNewEffectPools[i];
-                }
+                if (pool.Template == template)
+                    return pool;
             }
 
-            MatchNewEffectPool pool = new MatchNewEffectPool { Template = template };
-            pool.Instances.Add(template);
-            pool.Idle.Push(template);
-            matchNewEffectPools.Add(pool);
-            return pool;
+            var newPool = new MatchNewEffectPool { Template = template };
+            matchNewEffectPools.Add(newPool);
+            return newPool;
         }
 
-        /// <summary>
-        /// 实例化一份匹配特效并纳入对应对象池。
-        /// </summary>
-        private GameObject CreateMatchNewEffect(MatchNewEffectPool pool)
+        private MatchFragmentEffect CreateMatchNewEffect(MatchNewEffectPool pool)
         {
-            GameObject effect = Instantiate(pool.Template, pool.Template.transform.parent);
-            effect.SetActive(false);
+            GameObject root = Instantiate(pool.Template, slotFragmentLayer);
+            root.SetActive(false);
+            UIParticle renderer = root.GetComponentInChildren<UIParticle>(true);
+            if (renderer == null)
+            {
+                Destroy(root);
+                Debug.LogWarning($"No slot fragment renderer on {pool.Template.name}.");
+                return null;
+            }
+
+            renderer.gameObject.SetActive(true);
+            renderer.raycastTarget = false;
+            renderer.particles.Clear();
+            foreach (ParticleSystem particle in renderer.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                bool fragment = particle.name == "suipian" || particle.name == "suipian (1)";
+                if (!fragment)
+                {
+                    particle.gameObject.SetActive(false);
+                    continue;
+                }
+
+                particle.gameObject.SetActive(true);
+                ParticleSystem.MainModule settings = particle.main;
+                settings.playOnAwake = false;
+                renderer.particles.Add(particle);
+            }
+
+            if (renderer.particles.Count != 2)
+            {
+                Destroy(root);
+                Debug.LogWarning($"Expected two slot fragment emitters on {pool.Template.name}.");
+                return null;
+            }
+
+            var effect = new MatchFragmentEffect { Root = root, Renderer = renderer };
             pool.Instances.Add(effect);
             return effect;
         }
 
-        /// <summary>
-        /// 失活并回收指定匹配特效。
-        /// </summary>
-        private void RecycleMatchNewEffect(MatchNewEffectPool pool, GameObject effect)
+        private void RecycleMatchNewEffect(MatchNewEffectPool pool, MatchFragmentEffect effect)
         {
-            if (effect == null)
-            {
-                return;
-            }
-
-            DOTween.Kill(effect);
-            effect.SetActive(false);
+            DOTween.Kill(effect.Root);
+            effect.Renderer.Clear();
+            effect.Root.SetActive(false);
             if (!pool.Idle.Contains(effect))
-            {
                 pool.Idle.Push(effect);
-            }
         }
 
-        /// <summary>
-        /// 失活并回收全部匹配特效。面板隐藏或重建游戏前调用。
-        /// </summary>
         private void ResetMatchNewEffects()
         {
-            for (int i = 0; i < matchNewEffectPools.Count; i++)
+            foreach (MatchNewEffectPool pool in matchNewEffectPools)
             {
-                MatchNewEffectPool pool = matchNewEffectPools[i];
                 pool.Idle.Clear();
-                for (int j = 0; j < pool.Instances.Count; j++)
-                {
-                    GameObject instance = pool.Instances[j];
-                    if (instance == null)
-                    {
-                        continue;
-                    }
-
-                    DOTween.Kill(instance);
-                    instance.SetActive(false);
-                    pool.Idle.Push(instance);
-                }
+                foreach (MatchFragmentEffect effect in pool.Instances)
+                    RecycleMatchNewEffect(pool, effect);
             }
         }
 
@@ -640,21 +549,6 @@ namespace MahjongGame.View
             }
         }
 
-        /// <summary>
-        /// 打开五连击左右金色光效。调用前必须确保特效节点已在场景中配置。
-        /// </summary>
-        private void PlayCombo5Effect()
-        {
-            GameObject effect = GameManager.Instance.Combo5Effect;
-            if (effect == null)
-            {
-                return;
-            }
-
-            effect.SetActive(false);
-            effect.SetActive(true);
-        }
-
         private void PlayComboCoinFly(Vector3 worldPosition, int combo)
         {
             int goldAmount = combo * 10;
@@ -667,74 +561,10 @@ namespace MahjongGame.View
             }
         }
 
-        /// <summary>
-        /// 随机交换游戏区域卡牌的完整棋盘位置并刷新牌面显示。
-        /// </summary>
-        public bool TryShuffle()
-        {
-            ResetIdleHintTimer();
-            if (isEntryLocked ||
-                gameLogic == null ||
-                gameLogic.Model == null ||
-                gameLogic.Model.State != MahjongGameState.Playing ||
-                activeEliminationCount != 0)
-            {
-                return false;
-            }
-
-            if (selectedCardId != 0)
-            {
-                cellViews[selectedCardId].SetSelectionEffectActive(false);
-                selectedCardId = 0;
-            }
-
-            MahjongOperationResult result = gameLogic.Shuffle();
-            if (!result.Succeeded)
-            {
-                return false;
-            }
-
-            comboCount = 0;
-            RefreshBoardPositions();
-            EnsurePlayablePair();
-            return true;
-        }
-
-        /// <summary>
-        /// 确保当前可操作牌中至少存在一组同类型配对；不存在时保留牌面并洗牌后重试。
-        /// </summary>
-        private void EnsurePlayablePair()
-        {
-            if (gameLogic.Model.State != MahjongGameState.Playing)
-            {
-                return;
-            }
-
-            while (CountRemainingPairs() > 0 && gameLogic.GetHintCardIds().Count == 0)
-            {
-                MahjongOperationResult shuffleResult = gameLogic.Shuffle();
-                if (!shuffleResult.Succeeded)
-                {
-                    break;
-                }
-            }
-
-            RefreshBoardPositions();
-            RefreshBoardStates();
-        }
-
-        /// <summary>
-        /// 使用返回道具自动消除指定数量的可操作同类型牌组。
-        /// </summary>
         public bool TryAutoEliminate(int groupCount)
         {
             ResetIdleHintTimer();
-            if (isEntryLocked ||
-                gameLogic == null ||
-                gameLogic.Model == null ||
-                gameLogic.Model.State != MahjongGameState.Playing ||
-                activeEliminationCount != 0 ||
-                groupCount <= 0)
+            if (!IsStable() || groupCount <= 0 || GetAutomaticPair().Count == 0)
             {
                 return false;
             }
@@ -742,126 +572,26 @@ namespace MahjongGame.View
             autoEliminationRemainingGroupCount = groupCount;
             StopHint();
             UIManager.Instance.OpenUIMask();
-            if (selectedCardId != 0)
-            {
-                IReadOnlyList<int> selectedPairCardIds = gameLogic.GetHintCardIdsForCard(selectedCardId);
-                cellViews[selectedCardId].SetSelectionEffectActive(false);
-                selectedCardId = 0;
-                if (selectedPairCardIds.Count != 0)
-                {
-                    MahjongOperationResult result = gameLogic.MarkPairForElimination(selectedPairCardIds[0], selectedPairCardIds[1]);
-                    if (result.Succeeded)
-                    {
-                        PlayEliminationAnimation(result);
-                        return true;
-                    }
-                }
-            }
-
-            StartNextAutoElimination();
+            StartSlotMoves();
             return true;
         }
 
-        /// <summary>
-        /// 查找下一组可操作配对；找不到时保留剩余牌并洗牌后继续尝试。
-        /// </summary>
-        private void StartNextAutoElimination()
-        {
-            if (autoEliminationRemainingGroupCount <= 0 || gameLogic.Model.State != MahjongGameState.Playing)
-            {
-                EndAutoElimination();
-                return;
-            }
-
-            IReadOnlyList<int> cardIds = gameLogic.GetHintCardIds();
-            if (cardIds.Count == 0)
-            {
-                MahjongOperationResult shuffleResult = gameLogic.Shuffle();
-                if (!shuffleResult.Succeeded)
-                {
-                    autoEliminationRemainingGroupCount = 0;
-                    RefreshBoardStates();
-                    EndAutoElimination();
-                    return;
-                }
-
-                RefreshBoardPositions();
-                RefreshBoardStates();
-                DOVirtual.DelayedCall(0f, StartNextAutoElimination).SetTarget(this);
-                return;
-            }
-
-            MahjongOperationResult result = gameLogic.MarkPairForElimination(cardIds[0], cardIds[1]);
-            if (!result.Succeeded)
-            {
-                autoEliminationRemainingGroupCount = 0;
-                RefreshBoardStates();
-                EndAutoElimination();
-                return;
-            }
-
-            PlayEliminationAnimation(result);
-        }
-
-        /// <summary>
-        /// 结束返回道具的自动消除并解除全局输入遮罩。
-        /// </summary>
         private void EndAutoElimination()
         {
             autoEliminationRemainingGroupCount = 0;
             UIManager.Instance.HideUIMask();
         }
 
-        /// <summary>
-        /// 找到一组可消除的牌面卡牌并显示提示特效。
-        /// </summary>
         public bool TryShowHint()
         {
             ResetIdleHintTimer();
-            if (isEntryLocked ||
-                gameLogic == null ||
-                gameLogic.Model == null ||
-                gameLogic.Model.State != MahjongGameState.Playing ||
-                activeEliminationCount != 0)
-            {
-                return false;
-            }
-
-            IReadOnlyList<int> hintCardIds;
-            if (selectedCardId != 0)
-            {
-                hintCardIds = gameLogic.GetHintCardIdsForCard(selectedCardId);
-                if (hintCardIds.Count == 0)
-                {
-                    cellViews[selectedCardId].SetSelectionEffectActive(false);
-                    selectedCardId = 0;
-                    hintCardIds = gameLogic.GetHintCardIds();
-                }
-            }
-            else
-            {
-                hintCardIds = gameLogic.GetHintCardIds();
-            }
-
-            if (hintCardIds.Count == 0)
-            {
-                return false;
-            }
-
-            StopHint();
-            for (int i = 0; i < hintCardIds.Count; i++)
-            {
-                cellViews[hintCardIds[i]].SetHintEffectActive(true);
-            }
-
-            activeHintSource = HintSource.Tool;
-            return true;
+            return IsStable() && ShowSlotHint(HintSource.Tool);
         }
 
         /// <summary>
-        /// 显示首关引导所需的一组提示牌，并返回两张目标牌信息。
+        /// 获取首关手势引导指向的两张目标牌。
         /// </summary>
-        public bool TryShowFirstGameGuide(
+        public bool TryGetFirstGameGuideTargets(
             out int firstTargetCardId,
             out RectTransform firstTargetRectTransform,
             out int secondTargetCardId,
@@ -884,8 +614,6 @@ namespace MahjongGame.View
                 return false;
             }
 
-            firstTargetCell.SetHintEffectActive(true);
-            secondTargetCell.SetHintEffectActive(true);
             firstTargetCardId = firstTargetCell.InstanceId;
             firstTargetRectTransform = firstTargetCell.RectTransform;
             secondTargetCardId = secondTargetCell.InstanceId;
@@ -896,12 +624,9 @@ namespace MahjongGame.View
         /// <summary>
         /// 转发首关引导目标牌的点击操作。
         /// </summary>
-        public void SelectFirstGameGuideCard(int cardInstanceId)
+        public bool SelectFirstGameGuideCard(int cardInstanceId)
         {
-            if (cellViews.TryGetValue(cardInstanceId, out MahjongCell cell))
-            {
-                HandleCellSelectRequested(cell);
-            }
+            return cellViews.TryGetValue(cardInstanceId, out MahjongCell cell) && TryPlaySlotCard(cell);
         }
 
         /// <summary>
@@ -927,8 +652,8 @@ namespace MahjongGame.View
                    gameLogic != null &&
                    gameLogic.Model != null &&
                    gameLogic.Model.State == MahjongGameState.Playing &&
-                   selectedCardId == 0 &&
-                   activeEliminationCount == 0;
+                   !HasSlotMotion &&
+                   autoEliminationRemainingGroupCount == 0;
         }
 
         /// <summary>
@@ -958,194 +683,6 @@ namespace MahjongGame.View
                     cell.transform.SetAsLastSibling();
                 }
             }
-        }
-
-        /// <summary>
-        /// 播放一组已到达卡槽的卡牌消除动画。
-        /// </summary>
-        private void PlayEliminationAnimation(MahjongOperationResult result)
-        {
-            activeEliminationCount++;
-            MahjongCell firstCell = cellViews[result.EliminatedCardIds[0]];
-            MahjongCell secondCell = cellViews[result.EliminatedCardIds[1]];
-            firstCell.SetInteractable(false);
-            secondCell.SetInteractable(false);
-            firstCell.SetSortingOrder(MahjongViewConfig.SortingOrderEliminating);
-            secondCell.SetSortingOrder(MahjongViewConfig.SortingOrderEliminating);
-            Vector3 collisionWorldPosition = (firstCell.RectTransform.position + secondCell.RectTransform.position) * 0.5f;
-            firstCell.transform.SetParent(eliminationLayer, true);
-            secondCell.transform.SetParent(eliminationLayer, true);
-            firstCell.transform.SetAsLastSibling();
-            secondCell.transform.SetAsLastSibling();
-            Vector2 centerPosition = eliminationLayer.InverseTransformPoint(collisionWorldPosition);
-            Vector2 firstTransitPosition = centerPosition + Vector2.left * MahjongViewConfig.TransitOffsetX;
-            Vector2 secondTransitPosition = centerPosition + Vector2.right * MahjongViewConfig.TransitOffsetX;
-            if (firstCell.RectTransform.position.x > secondCell.RectTransform.position.x)
-            {
-                Vector2 swapPosition = firstTransitPosition;
-                firstTransitPosition = secondTransitPosition;
-                secondTransitPosition = swapPosition;
-            }
-
-            float boardScale = boardRoot.lossyScale.x / eliminationLayer.lossyScale.x;
-            Vector2 firstCollisionPosition = centerPosition + Vector2.left * (MahjongViewConfig.CollisionHalfDistance * boardScale);
-            Vector2 secondCollisionPosition = centerPosition + Vector2.right * (MahjongViewConfig.CollisionHalfDistance * boardScale);
-            Vector2 firstReboundPosition = firstCollisionPosition + Vector2.left * (MahjongViewConfig.ReboundOffsetX * boardScale);
-            Vector2 secondReboundPosition = secondCollisionPosition + Vector2.right * (MahjongViewConfig.ReboundOffsetX * boardScale);
-            if (firstCell.RectTransform.position.x > secondCell.RectTransform.position.x)
-            {
-                Vector2 swapPosition = firstCollisionPosition;
-                firstCollisionPosition = secondCollisionPosition;
-                secondCollisionPosition = swapPosition;
-                swapPosition = firstReboundPosition;
-                firstReboundPosition = secondReboundPosition;
-                secondReboundPosition = swapPosition;
-            }
-
-            Sequence eliminateSequence = DOTween.Sequence();
-            eliminateSequence.Join(firstCell.AnimateToEliminationPoint(
-                eliminationLayer,
-                firstTransitPosition,
-                firstCollisionPosition,
-                firstReboundPosition,
-                firstCollisionPosition));
-            eliminateSequence.Join(secondCell.AnimateToEliminationPoint(
-                eliminationLayer,
-                secondTransitPosition,
-                secondCollisionPosition,
-                secondReboundPosition,
-                secondCollisionPosition));
-            eliminateSequence.AppendCallback(() =>
-            {
-                // PlayEliminationEffect(collisionWorldPosition);
-                PlayMatchNewEffect(collisionWorldPosition);
-                if (SettingPanel.IsVibrateEnabled)
-                {
-                    VibrationManager.Vibrate();
-                }
-
-                comboCount++;
-                PlayComboEffect(collisionWorldPosition);
-                PlayComboCoinFly(collisionWorldPosition, comboCount);
-                if (comboCount % Combo5EffectTriggerCount == 0)
-                {
-                    PlayCombo5Effect();
-                }
-                firstCell.AnimateEliminated(null);
-                secondCell.AnimateEliminated(null);
-            });
-            eliminateSequence.AppendInterval(MahjongViewConfig.EliminateDuration);
-            eliminateSequence.SetTarget(this).AppendCallback(() => CompleteEliminationAnimation(result));
-        }
-
-
-        /// <summary>
-        /// 消除动画播放结束后结算本次消除；特殊麻将先弹奖励面板，其余逻辑等面板关闭后执行。
-        /// </summary>
-        private void CompleteEliminationAnimation(MahjongOperationResult result)
-        {
-            PhaseTaskService.NotifyArrowEscaped();
-            if (gameLogic.Model.GetCard(result.EliminatedCardIds[0]).TypeId == SpecialCardTypeId)
-            {
-                UIManager.Instance.OpenUI<GeneralRewardsPanel>(null, () => FinishElimination(result));
-                return;
-            }
-
-            FinishElimination(result);
-        }
-
-        /// <summary>
-        /// 回收已完成消除动画的卡牌视图，并刷新卡槽布局和牌面状态。
-        /// </summary>
-        private void FinishElimination(MahjongOperationResult result)
-        {
-            MahjongGameState gameState = gameLogic.CompleteElimination(result.EliminatedCardIds);
-            for (int i = 0; i < result.EliminatedCardIds.Count; i++)
-            {
-                int eliminatedCardId = result.EliminatedCardIds[i];
-                if (cellViews.TryGetValue(eliminatedCardId, out MahjongCell eliminatedCell))
-                {
-                    cellViews.Remove(eliminatedCardId);
-                    RecycleCellView(eliminatedCell);
-                }
-            }
-
-            activeEliminationCount--;
-            RemainingPairsChanged?.Invoke(CountRemainingPairs());
-            if (gameState == MahjongGameState.Playing)
-            {
-                TryShowEliminationReward(result.EliminatedCardIds.Count, () =>
-                {
-                    if (autoEliminationRemainingGroupCount > 0)
-                    {
-                        autoEliminationRemainingGroupCount--;
-                        EnsurePlayablePair();
-                        if (autoEliminationRemainingGroupCount > 0)
-                        {
-                            DOVirtual.DelayedCall(0f, StartNextAutoElimination).SetTarget(this);
-                        }
-                        else
-                        {
-                            EndAutoElimination();
-                        }
-                    }
-                    else
-                    {
-                        EnsurePlayablePair();
-                    }
-                });
-            }
-            else if (autoEliminationRemainingGroupCount > 0)
-            {
-                EndAutoElimination();
-            }
-
-            TriggerGameResultEvent(gameState);
-        }
-
-        /// <summary>
-        /// 在消除动画结束后累计消除卡牌，并按配置概率弹出随机奖励。
-        /// </summary>
-        private void TryShowEliminationReward(int eliminatedCount,System.Action _callback)
-        {
-            eliminatedCardCount += eliminatedCount;
-            // 原「累计消除数 + 概率」触发逻辑已停用，改由累计游戏时间规则触发（见 UpdateLuckyReward）。
-            //if (eliminatedCardCount < MahjongConfig.RewardTriggerEliminatedCardCount)
-            //{
-            //    _callback?.Invoke();
-            //    return;
-            //}
-
-            //int extraGroupCount = (eliminatedCardCount - MahjongConfig.RewardTriggerEliminatedCardCount) /
-            //                      MahjongConfig.MatchCount;
-            //float probability = Mathf.Min(
-            //    1f,
-            //    MahjongConfig.RewardInitialProbability +
-            //    extraGroupCount * MahjongConfig.RewardProbabilityIncreasePerGroup);
-            //if (Random.value >= probability)
-            //{
-            //    _callback?.Invoke();
-            //    return;
-            //}
-
-            //eliminatedCardCount = 0;
-            //bool isAutoEliminating = autoEliminationRemainingGroupCount > 0;
-            //if (isAutoEliminating)
-            //{
-            //    UIManager.Instance.HideUIMask();
-            //}
-
-            //UIManager.Instance.OpenUI<GeneralRewardsPanel>(null, () =>
-            //{
-            //    if (isAutoEliminating && autoEliminationRemainingGroupCount > 0)
-            //    {
-            //        UIManager.Instance.OpenUIMask();
-            //    }
-
-            //    _callback?.Invoke();
-            //});
-
-            _callback?.Invoke();
         }
 
         /// <summary>
@@ -1223,7 +760,7 @@ namespace MahjongGame.View
                 return false;
             }
 
-            return activeEliminationCount == 0 && autoEliminationRemainingGroupCount == 0;
+            return !HasSlotMotion && autoEliminationRemainingGroupCount == 0;
         }
 
         /// <summary>
@@ -1253,7 +790,7 @@ namespace MahjongGame.View
 
             if (activeHintSource == HintSource.Idle)
             {
-                if (!IsNormalPlaying() || activeEliminationCount != 0)
+                if (!IsNormalPlaying() || HasSlotMotion)
                 {
                     StopHint();
                     return;
@@ -1271,7 +808,7 @@ namespace MahjongGame.View
                 return;
             }
 
-            if (gameLogic == null || gameLogic.Model == null || gameLogic.Model.State != MahjongGameState.Playing || activeEliminationCount != 0)
+            if (!IsStable())
             {
                 return;
             }
@@ -1282,37 +819,10 @@ namespace MahjongGame.View
                 return;
             }
 
-            IReadOnlyList<int> hintCardIds;
-            if (selectedCardId != 0)
-            {
-                hintCardIds = gameLogic.GetHintCardIdsForCard(selectedCardId);
-                if (hintCardIds.Count == 0)
-                {
-                    cellViews[selectedCardId].SetSelectionEffectActive(false);
-                    selectedCardId = 0;
-                    hintCardIds = gameLogic.GetHintCardIds();
-                }
-            }
-            else
-            {
-                hintCardIds = gameLogic.GetHintCardIds();
-            }
-
-            if (hintCardIds.Count == 0)
+            if (!ShowSlotHint(HintSource.Idle))
             {
                 idleHintTimer = 0f;
-                return;
             }
-
-            StopHint();
-            for (int i = 0; i < hintCardIds.Count; i++)
-            {
-                if (cellViews.TryGetValue(hintCardIds[i], out MahjongCell cell))
-                {
-                    cell.SetHintEffectActive(true);
-                }
-            }
-            activeHintSource = HintSource.Idle;
         }
 
         private static bool IsFirstGameTutorialActive()
@@ -1341,90 +851,7 @@ namespace MahjongGame.View
         {
             //UpdateLuckyReward();
             UpdateIdleHint();
-        }
-
-        /// <summary>
-        /// 初始化独立消除粒子特效池。调用前必须已配置特效根节点及至少一个粒子实例。
-        /// </summary>
-        private void InitializeEliminationEffectPool()
-        {
-            eliminationEffectRoot = transform.Find("EliminationEffectRoot") as RectTransform;
-            if (eliminationEffectRoot == null)
-            {
-                throw new MissingReferenceException("未找到消除粒子特效根节点。");
-            }
-
-            for (int i = 0; i < eliminationEffectRoot.childCount; i++)
-            {
-                ParticleSystem effect = eliminationEffectRoot.GetChild(i).GetComponent<ParticleSystem>();
-                if (effect == null)
-                {
-                    continue;
-                }
-
-                if (eliminationEffectTemplate == null)
-                {
-                    eliminationEffectTemplate = effect;
-                }
-
-                eliminationEffects.Add(effect);
-                RecycleEliminationEffect(effect);
-            }
-
-            if (eliminationEffectTemplate == null)
-            {
-                throw new MissingReferenceException("消除粒子特效根节点下未配置粒子特效。");
-            }
-        }
-
-        /// <summary>
-        /// 在指定世界坐标播放一次消除粒子特效。
-        /// </summary>
-        private void PlayEliminationEffect(Vector3 worldPosition)
-        {
-            ParticleSystem effect = eliminationEffectPool.Count > 0
-                ? eliminationEffectPool.Pop()
-                : CreateEliminationEffect();
-            Transform effectTransform = effect.transform;
-            effectTransform.position = worldPosition;
-            effectTransform.SetAsLastSibling();
-            effect.gameObject.SetActive(true);
-            effect.Play(true);
-            DOVirtual.DelayedCall(MahjongViewConfig.EliminationEffectDuration, () => RecycleEliminationEffect(effect))
-                .SetTarget(effect);
-        }
-
-        /// <summary>
-        /// 创建一份消除粒子特效并纳入对象池管理。
-        /// </summary>
-        private ParticleSystem CreateEliminationEffect()
-        {
-            ParticleSystem effect = Instantiate(eliminationEffectTemplate, eliminationEffectRoot);
-            eliminationEffects.Add(effect);
-            return effect;
-        }
-
-        /// <summary>
-        /// 停止并回收指定消除粒子特效。
-        /// </summary>
-        private void RecycleEliminationEffect(ParticleSystem effect)
-        {
-            DOTween.Kill(effect);
-            effect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            effect.gameObject.SetActive(false);
-            eliminationEffectPool.Push(effect);
-        }
-
-        /// <summary>
-        /// 停止全部消除粒子特效并恢复对象池可用状态。
-        /// </summary>
-        private void ResetEliminationEffects()
-        {
-            eliminationEffectPool.Clear();
-            for (int i = 0; i < eliminationEffects.Count; i++)
-            {
-                RecycleEliminationEffect(eliminationEffects[i]);
-            }
+            UpdateCrowdedSlotReminder();
         }
 
         /// <summary>
@@ -1434,7 +861,15 @@ namespace MahjongGame.View
         {
             if (gameState == MahjongGameState.Won)
             {
-                EventManager.Instance.TriggerEvent(GameEvent.MahjongGameWon);
+                GameScenePanel panel = UIManager.Instance.GetUI<GameScenePanel>();
+                if (panel != null)
+                {
+                    panel.ReportBoardWon();
+                }
+                else
+                {
+                    EventManager.Instance.TriggerEvent(GameEvent.MahjongGameWon);
+                }
             }
             else if (gameState == MahjongGameState.Lost)
             {
@@ -1445,7 +880,7 @@ namespace MahjongGame.View
         /// <summary>
         /// 根据业务逻辑刷新牌面卡牌的遮挡、邻牌阻挡与交互表现。
         /// </summary>
-        private void RefreshBoardStates()
+        private void RefreshBoardStates(bool animateUnlock = false)
         {
             if (gameLogic.Model.State == MahjongGameState.Lost)
             {
@@ -1460,10 +895,11 @@ namespace MahjongGame.View
                     continue;
                 }
 
-                bool blocked = gameLogic.Model.State != MahjongGameState.Playing ||
-                               gameLogic.IsCardCovered(card.InstanceId) ||
+                bool blocked = gameLogic.IsCardCovered(card.InstanceId) ||
                                gameLogic.IsCardBlockedByBothSides(card.InstanceId);
-                cell.SetBlocked(blocked, !isEntryLocked);
+                cell.SetBlocked(blocked, !isEntryLocked &&
+                    gameLogic.Model.State == MahjongGameState.Playing &&
+                    autoEliminationRemainingGroupCount == 0, animateUnlock);
             }
         }
 

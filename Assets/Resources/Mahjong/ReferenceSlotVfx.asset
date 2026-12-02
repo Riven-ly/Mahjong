@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ccec28838864af987113c32ebeba976, type: 3}
+  m_Name: ReferenceSlotVfx
+  m_EditorClassIdentifier:
+  AdditiveMaterial: {fileID: 2100000, guid: 519e9d0ab774fd140aa0a85de9379580, type: 2}
+  HintFont: {fileID: 12800000, guid: b93ad90e1cff1b94880c64f5213f1f02, type: 3}
+  GlowCore: {fileID: 21300000, guid: 40e1097843cc18a48aa89e1d77f07e90, type: 3}
+  GlowHalo: {fileID: 21300000, guid: e7c127c4d7a32584cb5647ab34fb6ab0, type: 3}
+  GlowTrail: {fileID: 21300000, guid: 3b4866a560c1ba448bb00c81ceb9615c, type: 3}
+  RingGold: {fileID: 21300000, guid: f2e8bfb7ec17df74ebfb66a3a34fcb5f, type: 3}
+  RingWave: {fileID: 21300000, guid: c34cc23a95ca3a84da444cc9cc409b84, type: 3}
+  StarSharp: {fileID: 21300000, guid: fab4ad5302aa83840b00922909863459, type: 3}
+  StarSoft: {fileID: 21300000, guid: 37d21b4a8081e684584b3ee487aafae5, type: 3}
+  Point: {fileID: 21300000, guid: 1bfbd7acaf7150545ad4b603f5ac649c, type: 3}
+  PointCrisp: {fileID: 21300000, guid: f302216e384c1044aba776a8ba5a67af, type: 3}
+  RayLine: {fileID: 21300000, guid: f8387b4dc357132408f4674d05a74745, type: 3}
+  LockBadge: {fileID: 21300000, guid: 1bc35507e189c80438888bfefcb3ca50, type: 3}
+  FullComboGlow: {fileID: 21300000, guid: 65ee08510ce669d46b01c91d8657799b, type: 3}
+  RainbowArc: {fileID: 21300000, guid: 4ba3a44c69e4d1245a0386aa6b5259e1, type: 3}
+  SlotSquareFlash: {fileID: 21300000, guid: 085c90611d3c08243b4c780c33296c9c, type: 3}
+  TrayOuterRect: {fileID: 21300000, guid: 927f9a1f572bbc14487c27e20bd39e8f, type: 3}
+  SideLightMask: {fileID: 21300000, guid: be0ec2538373b754cb10025e615f8c52, type: 3}
+  Petals:
+  - {fileID: 21300000, guid: c61752c16141312408be3ab864e30c89, type: 3}
+  - {fileID: 21300000, guid: 14db10e5482059d41a2e21331d6d05b7, type: 3}
+  - {fileID: 21300000, guid: aad6899937e16744cb546a16d0b6cfb2, type: 3}
+  - {fileID: 21300000, guid: e6fe120c8dfe34240830242bb3b7631f, type: 3}
+  - {fileID: 21300000, guid: 3904ab5270580b942a0db4ee37d250d2, type: 3}
+  - {fileID: 21300000, guid: e4970ebe7cdfe674eb3bf721e005ef81, type: 3}
+  ConfettiRibbons:
+  - {fileID: 21300000, guid: 00038a63074cf124eb4f81cca51c1802, type: 3}
+  - {fileID: 21300000, guid: 4d99fa26c1692724993292ad2d762c8e, type: 3}
+  - {fileID: 21300000, guid: 9aaa60680bfaff94e9c4ceb0caa56d55, type: 3}
+  - {fileID: 21300000, guid: 0b2b888e76d03a340a919b96ceb7872f, type: 3}
+  - {fileID: 21300000, guid: 182093687b4d8be44a6df531b674d782, type: 3}
+  - {fileID: 21300000, guid: 679e910fddc4de8499d0dd796e084418, type: 3}
+  - {fileID: 21300000, guid: c588c969abdc62a4db243dac2fb7a869, type: 3}
+  - {fileID: 21300000, guid: 3c25c747ab2c4254eb7a6db25fee5c89, type: 3}
+  SideStars:
+  - {fileID: 21300000, guid: c0e36fe00c03fba468d36133c96487fd, type: 3}
+  - {fileID: 21300000, guid: ec823d65e23451647ace7148a2714bf7, type: 3}
+  - {fileID: 21300000, guid: b945b7140bf57ab4fb31762cf36b0113, type: 3}

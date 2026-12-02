@@ -8,6 +8,7 @@ public class AdManager : MonoBehaviour
     public static AdManager Instance;
 
     public static bool ShowAdIcon = true;
+    public static bool RequiresRewardedAd => GameManager.Instance.playerInfo.level >= 5;
     //-----------------------------------------------------------
     public ApplovinMaxRewardOperator applovinMaxRewardOperator;
     public ApplovinMaxInterstitialOperator applovinMaxInterstitialOperator;
@@ -42,7 +43,7 @@ public class AdManager : MonoBehaviour
     /// </summary>
     public void ShowRewardedAd(string _page_id, Action _rewardCallback, Action _displayErrorCallback)
     {
-        if(GameManager.Instance.playerInfo.level >= 5)
+        if (RequiresRewardedAd)
         {
             applovinMaxRewardOperator.RewardReceivedCallback = _rewardCallback;
             applovinMaxRewardOperator.RewardDisplayErrorCallback = _displayErrorCallback;
