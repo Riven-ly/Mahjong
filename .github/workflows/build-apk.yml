@@ -7,16 +7,29 @@ jobs:
   build:
     name: Build Android APK ✨
     runs-on: ubuntu-latest
+    env:
+      UNITY_ANDROID_IMAGE: unityci/editor:ubuntu-2022.3.62f2-android-3
     steps:
       # 🚀 释放虚拟机磁盘空间
       - name: Free Disk Space (清理磁盘空间)
+        shell: bash
         run: |
-          sudo rm -rf /usr/share/dotnet
-          sudo rm -rf /usr/local/lib/android
-          sudo rm -rf /opt/ghc
-          sudo rm -rf "/usr/local/share/boost"
-          sudo rm -rf /usr/shadowbi
+          echo 'Disk space before runner cleanup:'
+          df -h / "$GITHUB_WORKSPACE"
+
+          # Android 打包使用容器内的工具链，清理宿主 runner 上的预装工具。
+          sudo rm -rf -- \
+            /usr/share/dotnet \
+            /usr/local/lib/android \
+            /opt/ghc \
+            /usr/local/.ghcup \
+            /usr/local/share/boost \
+            /usr/share/swift \
+            "${RUNNER_TOOL_CACHE:-/opt/hostedtoolcache}/CodeQL"
           docker image prune --all --force
+
+          echo 'Disk space after runner cleanup:'
+          df -h / "$GITHUB_WORKSPACE"
 
       # 1. 检出代码（Keystore 跟着项目一起被同步下来）
       - name: Checkout repository
@@ -25,15 +38,17 @@ jobs:
           lfs: true
 
       # 2. 缓存 Library 目录 (加速二次打包)
-      - uses: actions/cache@v4
+      - name: Restore Unity Library cache
+        id: unity-library
+        uses: actions/cache/restore@v4
         with:
           path: Library
           key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
             Library-Android-
 
-      # 3. 开始打包（直接读取项目内的签名文件）
-      - name: Build project
+      # 3. 导出临时 Android 工程；此步骤完成后 Unity 退出
+      - name: Export Android project (Unity)
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -42,10 +57,12 @@ jobs:
         with:
           targetPlatform: Android
           versioning: None
-          unityVersion: 2022.3.62f3  
-          androidExportType: 'androidPackage'
+          unityVersion: 2022.3.62f2
+          customImage: ${{ env.UNITY_ANDROID_IMAGE }}
+          buildName: GradleProject
+          androidExportType: 'androidStudioProject'
 
-          # 🎯 将路径指向项目 Assets 下的实际相对路径
+          # 沿用现有签名文件和 GitHub Secrets
           androidKeystoreName: Assets/mySignKey.keystore
 
           # 🔐 敏感的密码依然从 GitHub Secrets 安全拉取
@@ -54,8 +71,127 @@ jobs:
           androidKeyaliasPass: ${{ secrets.ANDROID_KEY_PASS }}
           androidTargetSdkVersion: AndroidApiLevelAuto
 
-      # 4. 上传生成的 APK 文件
-      - uses: actions/upload-artifact@v4
+      # 先保存 Unity 缓存，再释放本次 runner 上的磁盘空间。
+      - name: Save Unity Library cache
+        if: steps.unity-library.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: Library
+          key: ${{ steps.unity-library.outputs.cache-primary-key }}
+
+      - name: Free disk space after Unity export
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        run: |
+          test -f build/Android/GradleProject/settings.gradle
+          echo 'Disk usage before Unity cache cleanup:'
+          df -h .
+          sudo rm -rf -- Library Temp obj
+          echo 'Disk usage after Unity cache cleanup:'
+          df -h .
+
+      # 4. Unity 已退出，单独使用同一镜像的 Android 工具链生成 APK
+      - name: Build signed APK (Gradle)
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          docker run --rm -i \
+            --volume "$GITHUB_WORKSPACE:/github/workspace" \
+            --workdir /github/workspace/build/Android/GradleProject \
+            --env ANDROID_KEYSTORE_PASS \
+            --env ANDROID_KEY_ALIAS \
+            --entrypoint /bin/bash \
+            "$UNITY_ANDROID_IMAGE" -e -o pipefail <<'GRADLE_SCRIPT'
+          source /usr/bin/unity-editor.d/android-2019+.sh
+          shopt -s nullglob
+          test -f settings.gradle
+          test -f launcher/build.gradle
+
+          # GameCI 在前一个容器中安装的 SDK 不会写回镜像，按导出工程补齐。
+          compile_sdk=$(sed -nE 's/^[[:space:]]*compileSdkVersion[[:space:]]+([0-9]+).*/\1/p' launcher/build.gradle)
+          build_tools=$(sed -nE "s/^[[:space:]]*buildToolsVersion[[:space:]]+['\"]([^'\"]+)['\"].*/\1/p" launcher/build.gradle)
+          test -n "$compile_sdk"
+          test -n "$build_tools"
+          "$ANDROID_CMDLINE_TOOLS_PATH/bin/sdkmanager" \
+            "platforms;android-$compile_sdk" "build-tools;$build_tools" </dev/null
+
+          # Unity 自带 Gradle 只有 lib 目录，直接使用其 launcher，避免切换 Gradle 版本。
+          gradle_launcher=(/opt/unity/Editor/Data/PlaybackEngines/AndroidPlayer/Tools/gradle/lib/gradle-launcher-*.jar)
+          test "${#gradle_launcher[@]}" -eq 1
+
+          # 后台轻量采样系统资源，不向 JVM 发送诊断命令。
+          diagnostics_dir=/github/workspace/build/Android/Diagnostics
+          mkdir -p "$diagnostics_dir"
+          sed -nE 's/^org\.gradle\.jvmargs=.*(-Xmx[^[:space:]]+).*/Gradle maximum heap: \1/p' gradle.properties
+          monitor_gradle() {
+            while true; do
+              {
+                printf '\n[Gradle resources] '
+                date -u +'%Y-%m-%dT%H:%M:%SZ'
+                free -m || true
+                # 不打印进程参数或环境变量，避免暴露签名信息。
+                ps -eo pid,ppid,pcpu,pmem,rss,etime,time,comm --sort=-rss | sed -n '1,12p' || true
+                for metric in memory.current memory.peak memory.max memory.events; do
+                  if [[ -r "/sys/fs/cgroup/$metric" ]]; then
+                    printf '%s: ' "$metric"
+                    cat "/sys/fs/cgroup/$metric" || true
+                  fi
+                done
+              } | tee -a "$diagnostics_dir/resources.log"
+
+              sleep 30
+            done
+          }
+          monitor_gradle </dev/null &
+          resource_monitor_pid=$!
+          trap 'kill "$resource_monitor_pid" 2>/dev/null || true' EXIT
+
+          "$JAVA_HOME/bin/java" -classpath "${gradle_launcher[0]}" \
+            org.gradle.launcher.GradleMain :launcher:assembleRelease \
+            --no-daemon --no-parallel --max-workers=1 --console=plain --info --stacktrace </dev/null
+
+          apk_files=(launcher/build/outputs/apk/release/*.apk)
+          if [[ ${#apk_files[@]} -ne 1 ]]; then
+            echo '::error::Expected exactly one release APK.'
+            exit 1
+          fi
+
+          # 确认产物使用现有上传证书，防止误用 debug 签名。
+          expected_certificate=$("$JAVA_HOME/bin/keytool" -J-Duser.language=en -J-Duser.country=US \
+            -list -v -keystore /github/workspace/Assets/mySignKey.keystore \
+            -storepass:env ANDROID_KEYSTORE_PASS -alias "$ANDROID_KEY_ALIAS" \
+            | sed -n 's/^[[:space:]]*SHA256: //p' \
+            | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          apksigner="$ANDROID_HOME/build-tools/$build_tools/apksigner"
+          test -x "$apksigner"
+          actual_certificate=$("$apksigner" verify --print-certs "${apk_files[0]}" \
+            | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' \
+            | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          if [[ -z "$expected_certificate" || "$actual_certificate" != "$expected_certificate" ]]; then
+            echo '::error::APK signing certificate does not match the configured keystore.'
+            exit 1
+          fi
+          echo 'Release APK signing certificate verified.'
+
+          mkdir -p /github/workspace/build/Android/APK
+          cp "${apk_files[0]}" /github/workspace/build/Android/APK/Android.apk
+          GRADLE_SCRIPT
+
+      # 5. 保存到本次 GitHub Actions 的 Artifacts，供下载；只包含 APK
+      - name: Save APK artifact
+        uses: actions/upload-artifact@v4
         with:
           name: Android-Release-APK
-          path: build/Android
+          path: build/Android/APK/*.apk
+          if-no-files-found: error
+
+      - name: Save Gradle diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gradle-Diagnostics
+          path: build/Android/Diagnostics
+          if-no-files-found: ignore
+          retention-days: 3

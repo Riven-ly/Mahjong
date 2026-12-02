@@ -206,6 +206,7 @@
     <Compile Include="Assets\scripts\Tx\UI\LevelTaskTipData.cs" />
     <Compile Include="Assets\scripts\Tx\Domain\PhaseTaskService.cs" />
     <Compile Include="Assets\scripts\Tx\UI\RewardTip.cs" />
+    <Compile Include="Assets\scripts\Firebase\FirebaseAppCheckManager.cs" />
     <Compile Include="Assets\scripts\Tx\UI\Task5Slider.cs" />
   </ItemGroup>
   <ItemGroup>
@@ -217,6 +218,7 @@
     <None Include="Assets\MahjongBlastGoldSides\Shaders\Additive.shader" />
     <None Include="Assets\Resources\mahjongcore\art\effects\combofeedback\mj_excellent.atlas.atlas.txt" />
     <None Include="Assets\Resources\mahjongcore\art\effects\combofeedback\mj_combo.atlas.atlas.txt" />
+    <None Include="Assets\Firebase\Plugins\Firebase.Analytics.dll" />
     <None Include="Assets\Adjust\Native\Android\AdjustAndroidManifest.xml" />
     <None Include="Assets\Shader\SpineRuntime\CGIncludes\Spine-Skeleton-Lit-Common.cginc" />
     <None Include="Assets\Shader\SpineRuntime\Sprite\CGIncludes\SpriteShadows.cginc" />
@@ -225,6 +227,7 @@
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Bitmap.shader" />
     <None Include="Assets\Resources\mahjongcore\art\effects\combofeedback\mj_perfect.atlas.atlas.txt" />
     <None Include="Assets\Resources\mahjongcore\art\effects\matchpetals\mj_piaohua.atlas.atlas.txt" />
+    <None Include="Assets\Firebase\Plugins\iOS\Firebase.Analytics.dll" />
     <None Include="Assets\RecoveredRuntimeShaders\TMP\TMP_SDF-Mobile Masking.shader" />
     <None Include="Assets\scripts\Effect\UIScanLight.shader" />
     <None Include="Assets\RecoveredRuntimeShaders\TMP\TMP_SDF-Mobile Overlay.shader" />
@@ -232,6 +235,7 @@
     <None Include="Assets\Shader\SpineRuntime\Sprite\CGIncludes\SpriteUnlit.cginc" />
     <None Include="Assets\Shader\SpineRuntime\Sprite\CGIncludes\SpriteSpecular.cginc" />
     <None Include="Assets\Shader\SpineRuntime\Sprite\CGIncludes\ShaderMaths.cginc" />
+    <None Include="Assets\Firebase\Plugins\Firebase.App.dll" />
     <None Include="Assets\RecoveredRuntimeShaders\TMP\TMP_Sprite.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Mobile.cginc" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF SSD.shader" />
@@ -241,6 +245,7 @@
     <None Include="Assets\Shader\SpineRuntime\Outline\CGIncludes\Spine-Outline-Pass.cginc" />
     <None Include="Assets\Shader\SpineRuntime\SkeletonGraphic\CGIncludes\Spine-SkeletonGraphic-NormalPass.cginc" />
     <None Include="Assets\Resources\mahjongcore\art\effects\comboemoji\mj_jb.atlas.atlas.txt" />
+    <None Include="Assets\Firebase\Plugins\x86_64\FirebaseCppAnalytics.dll" />
     <None Include="Assets\RecoveredRuntimeShaders\TMP\TMPro_Properties.cginc" />
     <None Include="Assets\RecoveredRuntimeShaders\TMP\TMP_SDF Overlay.shader" />
     <None Include="Assets\Spine\LICENSE.txt" />
@@ -248,11 +253,13 @@
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Surface-Mobile.shader" />
     <None Include="Assets\RecoveredRuntimeShaders\TMP\TMP_Bitmap.shader" />
     <None Include="Assets\Shader\SpineRuntime\Sprite\CGIncludes\ShaderShared.cginc" />
+    <None Include="Assets\Firebase\Plugins\Firebase.TaskExtension.dll" />
     <None Include="Assets\Shader\SpineRuntime\Sprite\CGIncludes\SpriteVertexLighting.cginc" />
     <None Include="Assets\Shader\SpineRuntime\CGIncludes\Spine-BlendModes-NormalPass.cginc" />
     <None Include="Assets\Resources\Mahjong\ReferenceParticles\SourceParticleCompatibility.shader" />
     <None Include="Assets\MahjongBlastGoldSides\Shaders\Blend.shader" />
     <None Include="Assets\Shader\Spine_SkeletonGraphic.shader" />
+    <None Include="Assets\Firebase\m2repository\com\google\firebase\firebase-app-unity\maven-metadata.xml" />
     <None Include="Assets\SolarEngine\MainLand\se_mainland.txt" />
     <None Include="Assets\RecoveredRuntimeShaders\TMP\TMPro_Surface.cginc" />
     <None Include="Assets\guochang\Shaders\BanknoteParticleUI.shader" />
@@ -269,7 +276,9 @@
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile SSD.shader" />
     <None Include="Assets\MahjongBlastFragments4Colors\README.txt" />
     <None Include="Assets\TextMesh Pro\Resources\LineBreaking Leading Characters.txt" />
+    <None Include="Assets\Firebase\Plugins\x86_64\FirebaseCppApp-13_2_0.dll" />
     <None Include="Assets\Shader\MahjongHint.shader" />
+    <None Include="Assets\Firebase\m2repository\com\google\firebase\firebase-analytics-unity\maven-metadata.xml" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Properties.cginc" />
     <None Include="Assets\RecoveredRuntimeShaders\TMP\TMP_Bitmap-Mobile.shader" />
     <None Include="Assets\RewardsComboEffects\README-中文.txt" />
@@ -289,12 +298,15 @@
     <None Include="Assets\ParticleEffectForUGUI-3.3.13\Shaders\UIAdditive.shader" />
     <None Include="Assets\MahjongBlastFragments4Colors\Shaders\Blend.shader" />
     <None Include="Assets\RecoveredRuntimeShaders\TMP\TMP_SDF-Surface.shader" />
+    <None Include="Assets\Firebase\Plugins\Firebase.Platform.dll" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF Overlay.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Bitmap-Mobile.shader" />
+    <None Include="Assets\Firebase\Plugins\Google.MiniJson.dll" />
     <None Include="Assets\TextMesh Pro\Fonts\LiberationSans - OFL.txt" />
     <None Include="Assets\Texture\MahjongCombo\UIAdditiveGlow.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile.shader" />
     <None Include="Assets\Resources\mahjongcore\art\effects\comboemoji\mj_xy.atlas.atlas.txt" />
+    <None Include="Assets\Firebase\Plugins\iOS\Firebase.App.dll" />
     <None Include="Assets\RecoveredRuntimeShaders\TMP\TMP_SDF-Mobile.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Sprite.shader" />
     <None Include="Assets\Shader\SpineRuntime\CGIncludes\Spine-Outline-Common.cginc" />
@@ -651,6 +663,26 @@
     </Reference>
     <Reference Include="solarenginewindows">
       <HintPath>Assets\Plugins\SolarEngine\Windows\solarenginewindows.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Firebase.App">
+      <HintPath>Assets\Firebase\Plugins\Firebase.App.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Firebase.TaskExtension">
+      <HintPath>Assets\Firebase\Plugins\Firebase.TaskExtension.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Firebase.Analytics">
+      <HintPath>Assets\Firebase\Plugins\Firebase.Analytics.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Google.MiniJson">
+      <HintPath>Assets\Firebase\Plugins\Google.MiniJson.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Firebase.Platform">
+      <HintPath>Assets\Firebase\Plugins\Firebase.Platform.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="UnityEditor.iOS.Extensions.Xcode">
