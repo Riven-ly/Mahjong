@@ -263,7 +263,8 @@ MonoBehaviour:
   slotHost: {fileID: 8500000000000000002}
   slotFragmentLayer: {fileID: 8500000000000000006}
   slotPresentation: {fileID: 8500000000000000097}
-  slotCardScale: 0.49
+  slotCardScale: 0.55
+  slotCardY: 8
 --- !u!223 &4423165543827530341
 Canvas:
   m_ObjectHideFlags: 0

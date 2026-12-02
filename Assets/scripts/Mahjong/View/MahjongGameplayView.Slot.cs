@@ -25,7 +25,8 @@ namespace MahjongGame.View
         [SerializeField] private RectTransform slotHost;
         [SerializeField] private RectTransform slotFragmentLayer;
         [SerializeField] private MahjongSlotPresentation slotPresentation;
-        [SerializeField, Min(0.01f)] private float slotCardScale = 0.49f;
+        [SerializeField, Min(0.01f)] private float slotCardScale = 0.55f;
+        [SerializeField] private float slotCardY = 8f;
         private Vector3 authoredSlotScale;
         private Coroutine slotRoutine;
         private Coroutine slotPairFlight;
@@ -255,7 +256,7 @@ namespace MahjongGame.View
             int id = cell.InstanceId;
             PrepareFlyingCell(cell, MahjongViewConfig.SortingOrderEliminating + 2);
             slotPresentation.FlashSlot(slotIndex);
-            Tween flight = slotPresentation.Fly(cell, SlotCenter(slotIndex), slotCardScale);
+            Tween flight = slotPresentation.Fly(cell, GetSlotCardWorldPosition(slotIndex), slotCardScale);
             openSlotFlights.Add(id, flight);
             flight.OnComplete(() =>
             {
@@ -304,7 +305,7 @@ namespace MahjongGame.View
                 if (id == firstPairId || id == secondPairId || !cellViews.TryGetValue(id, out MahjongCell cell))
                     continue;
 
-                Vector3 destination = SlotCenter(i);
+                Vector3 destination = GetSlotCardWorldPosition(i);
                 bool wasFlying = StopOpenSlotFlight(id);
                 if (!wasFlying && (cell.RectTransform.position - destination).sqrMagnitude <= 0.000001f)
                     continue;
@@ -434,15 +435,15 @@ namespace MahjongGame.View
             Vector3 secondSlotWorld;
             if (firstSlot >= 0)
             {
-                firstSlotWorld = SlotCenter(firstSlot);
-                secondSlotWorld = SlotCenter(secondSlot);
+                firstSlotWorld = GetSlotCardWorldPosition(firstSlot);
+                secondSlotWorld = GetSlotCardWorldPosition(secondSlot);
             }
             else
             {
                 // The automatic tool can clear a board pair without two free sockets.
                 Vector3 belowTray = slotHost.TransformVector(Vector3.down * (first.RectTransform.rect.height * slotCardScale + 12f));
-                firstSlotWorld = SlotCenter(1) + belowTray;
-                secondSlotWorld = SlotCenter(2) + belowTray;
+                firstSlotWorld = slotPresentation.GetSlotCenter(1) + belowTray;
+                secondSlotWorld = slotPresentation.GetSlotCenter(2) + belowTray;
             }
 
             Sequence flying = DOTween.Sequence().SetTarget(this).SetUpdate(true);
@@ -503,7 +504,7 @@ namespace MahjongGame.View
                 {
                     bonusPositions[i] = cellViews.TryGetValue(remaining[i], out MahjongCell scatter)
                         ? scatter.RectTransform.position
-                        : SlotCenter(i);
+                        : GetSlotCardWorldPosition(i);
                 }
             }
 
@@ -682,9 +683,11 @@ namespace MahjongGame.View
             cell.RectTransform.SetAsLastSibling();
         }
 
-        private Vector3 SlotCenter(int index)
+        private Vector3 GetSlotCardWorldPosition(int index)
         {
-            return slotPresentation.GetSlotCenter(index);
+            Vector3 localPosition = slotHost.InverseTransformPoint(slotPresentation.GetSlotCenter(index));
+            localPosition.y = slotCardY;
+            return slotHost.TransformPoint(localPosition);
         }
 
         private static int FindSlotIndex(IReadOnlyList<int> ids, int cardId)
