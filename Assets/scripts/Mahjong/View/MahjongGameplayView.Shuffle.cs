@@ -80,6 +80,7 @@ namespace MahjongGame.View
             if (!gameLogic.Shuffle().Succeeded)
                 return false;
 
+            RegisterLuckyBonusOperation();
             StopHint();
             if (animation == null || tiles.Count == 0)
             {

@@ -63,6 +63,7 @@ public class ApplovinMaxRewardOperator : MonoBehaviour
         if (MaxSdk.IsRewardedAdReady(RewardedAdUnitId))
         {
             isPlayRewardAds = true;
+            AdManager.BeginFullscreenAd(AdManager.FullscreenAdType.Rewarded);
             MaxSdk.ShowRewardedAd(RewardedAdUnitId);
 
         }
@@ -121,6 +122,7 @@ public class ApplovinMaxRewardOperator : MonoBehaviour
         // Rewarded ad failed to display. AppLovin recommends that you load the next ad.
 
         isPlayRewardAds = false;
+        AdManager.EndFullscreenAd(AdManager.FullscreenAdType.Rewarded, wasDisplayed: false);
         Debug.Log("OnRewardedAdFailedToDisplayEvent");
         ExecutionRewardDisplayErrorCallback();
         LoadRewardedAd();
@@ -146,6 +148,7 @@ public class ApplovinMaxRewardOperator : MonoBehaviour
     private void OnRewardedAdHiddenEvent(string adUnitId, MaxSdk.AdInfo adInfo)
     {
         // Rewarded ad is hidden. Pre-load the next ad
+        AdManager.EndFullscreenAd(AdManager.FullscreenAdType.Rewarded, wasDisplayed: true);
         playRewardAdCompleteCallback?.Invoke();
         playRewardAdCompleteCallback = null;
 

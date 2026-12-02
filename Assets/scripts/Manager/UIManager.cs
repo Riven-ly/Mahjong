@@ -130,7 +130,6 @@ public class UIManager : MonoBehaviour
         {
             if (ui.Value.isOpen)
             {
-                Debug.Log($"[LuckyÕï¶Ï] ¿ª×ÅµÄUI={ui.Key} active={ui.Value.gameObject.activeSelf}");
                 return true;
             }
         }

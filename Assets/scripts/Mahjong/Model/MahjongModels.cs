@@ -80,7 +80,7 @@ namespace MahjongGame.Model
     public sealed class MahjongCardModel
     {
         public int InstanceId { get; } // 卡牌唯一实例ID
-        public int TypeId { get; private set; } // 卡牌类型ID
+        public int TypeId { get; } // 卡牌类型ID
         public int Layer { get; private set; } // 卡牌所在堆叠层级
         public MahjongGridPosition Position { get; private set; } // 卡牌逻辑网格坐标
         public int CoordY { get; private set; } // 卡牌中心横向半格坐标
@@ -107,14 +107,6 @@ namespace MahjongGame.Model
         public void SetState(MahjongCardState state)
         {
             State = state;
-        }
-
-        /// <summary>
-        /// 修改卡牌类型ID，用于把牌面上的普通牌改造成特殊麻将。
-        /// </summary>
-        public void SetTypeId(int typeId)
-        {
-            TypeId = typeId;
         }
 
         /// <summary>
@@ -263,9 +255,10 @@ namespace MahjongGame.Model
         public const int RewardTriggerEliminatedCardCount = 10; // 触发随机奖励所需的累计消除卡牌数量
         public const float RewardInitialProbability = 0.5f; // 达到消除阈值时弹出随机奖励的概率
         public const float RewardProbabilityIncreasePerGroup = 0.1f; // 每额外消除一组卡牌增加的随机奖励概率
-        public const int LuckyRewardMinLevel = 4; // 允许触发 Lucky 奖励的最低关卡
-        public const float LuckyRewardLevelSeconds = 45f; // 本关累计游戏时间达到该秒数才有资格触发
-        public const float LuckyRewardCooldownSeconds = 60f; // 距上次 Lucky 弹出的冷却秒数
+        public const int LuckyBonusMinLevel = 5;
+        public const double LuckyBonusFirstDelaySeconds = 105d;
+        public const double LuckyBonusRepeatDelaySeconds = 60d;
+        public const double LuckyBonusOperationDelaySeconds = 2d;
         public const int LevelCatalogVersion = 1; // 当前支持的关卡目录版本
         public const string LevelCatalogResourcePath = "Mahjong/Levels"; // Resources关卡目录加载路径
         public const float IdleHintWaitSeconds = 10f; // 闲置多久后触发提示

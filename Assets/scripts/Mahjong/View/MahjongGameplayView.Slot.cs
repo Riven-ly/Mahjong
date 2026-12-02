@@ -61,7 +61,6 @@ namespace MahjongGame.View
             public bool ComboWasBroken;
             public bool EscapedCrowdedSlot;
             public float CrowdedSeconds;
-            public bool IsSpecial;
         }
 
         private void PrepareSlotView(MahjongLevelDefinition levelDefinition, bool newRound)
@@ -371,6 +370,7 @@ namespace MahjongGame.View
 
             // Confirm before rendering so the next tap sees the updated board and tray.
             gameLogic.CompleteElimination(ids);
+            RegisterLuckyBonusOperation();
             SlotMatchFeedback feedback = CaptureMatchFeedback(result, boardWorldPosition);
             RefreshBoardStates(animateUnlock: true);
             cellViews[ids[0]].SetInteractable(false);
@@ -407,8 +407,7 @@ namespace MahjongGame.View
                 ComboWasBroken = comboWasBroken,
                 EscapedCrowdedSlot = result.MovedCardId != 0 &&
                     result.SlotCardIdsBeforeElimination.Count == MahjongConfig.SlotCapacity,
-                CrowdedSeconds = crowdedSeconds,
-                IsSpecial = gameLogic.Model.GetCard(result.EliminatedCardIds[0]).TypeId == SpecialCardTypeId
+                CrowdedSeconds = crowdedSeconds
             };
         }
 
@@ -478,18 +477,6 @@ namespace MahjongGame.View
                     if (!slotPresentation.HasActiveBoardEmoji)
                         PlayComboEmoji(feedback.BoardWorldPosition);
                 });
-            }
-
-            if (feedback.IsSpecial)
-            {
-                bool rewardClosed = false;
-                if (UIManager.Instance.TryOpenUI<GeneralRewardsPanel>(null, () => rewardClosed = true))
-                {
-                    while (!rewardClosed)
-                    {
-                        yield return null;
-                    }
-                }
             }
 
             slotPairFlight = null;
@@ -631,6 +618,7 @@ namespace MahjongGame.View
                 return false;
             }
 
+            RegisterLuckyBonusOperation();
             awaitingSlotRecovery = false;
             crowdedSlotSince = -1f;
             foreach (int cardId in result.ReturnedCardIds)

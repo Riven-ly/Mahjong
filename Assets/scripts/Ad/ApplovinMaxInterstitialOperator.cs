@@ -98,6 +98,7 @@ public class ApplovinMaxInterstitialOperator : MonoBehaviour
 
         if (MaxSdk.IsInterstitialReady(InsertAdUnitId))
         {
+            AdManager.BeginFullscreenAd(AdManager.FullscreenAdType.Interstitial);
             if (!string.IsNullOrEmpty(admobNetworkName) && admobNetworkName.ToLower().Contains("admob"))
             {
                 // 包含admob的逻辑
@@ -188,6 +189,7 @@ public class ApplovinMaxInterstitialOperator : MonoBehaviour
 
     private void OnInterstitialAdFailedToDisplayEvent(string adUnitId, MaxSdk.ErrorInfo errorInfo, MaxSdk.AdInfo adInfo)
     {
+        AdManager.EndFullscreenAd(AdManager.FullscreenAdType.Interstitial, wasDisplayed: false);
         // Interstitial ad failed to display. AppLovin recommends that you load the next ad.
         Debug.LogError($"插屏广告展示失败 ");
         isPlayInsertAds = false;
@@ -212,6 +214,7 @@ public class ApplovinMaxInterstitialOperator : MonoBehaviour
 
     private void OnInterstitialHiddenEvent(string adUnitId, MaxSdk.AdInfo adInfo)
     {
+        AdManager.EndFullscreenAd(AdManager.FullscreenAdType.Interstitial, wasDisplayed: true);
         // Interstitial ad is hidden. Pre-load the next ad.
         EventManager.Instance.TriggerEvent(GameEvent.PlayAds);
         Debug.Log("插屏广告已关闭");

@@ -51,11 +51,7 @@ public class EvaluationGamePanel : UIBase
         btn4.onClick.AddListener(() =>
         {
             AudioManager.Instance.PlayBtnMusic();
-            if (star > 0)
-            {
-                PlayerPrefs.SetInt("EvaluationGameStar", star);
-            }
-            if (star >= 4)
+            if (star == 4 || star == 5)
             {
                 AddCallback(PingJiaTiaoZhuan);
             }
@@ -107,13 +103,6 @@ public class EvaluationGamePanel : UIBase
         SetStar(0);
         //GameScenePanel.isPause = true;
     }
-    public override void Hide()
-    {
-        //GameScenePanel.isPause = false;
-        base.Hide();
-        PlayerPrefs.SetString("EvaluationGame", "yes");
-    }
-
     private void PingJiaTiaoZhuan()
     {
 #if UNITY_ANDROID

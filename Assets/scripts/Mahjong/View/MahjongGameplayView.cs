@@ -13,8 +13,6 @@ namespace MahjongGame.View
     /// </summary>
     public sealed partial class MahjongGameplayView : MonoBehaviour
     {
-        private const int SpecialCardTypeId = 999; // 特殊麻将的类型ID
-
         private enum HintSource
         {
             None,
@@ -40,9 +38,7 @@ namespace MahjongGame.View
         [SerializeField] private GameObject matchNewEffect_Yellow;
         [SerializeField] private GameObject matchNewEffect_Pink;
 
-        [SerializeField] private float luckyLevelPlaySeconds; // 本关累计的正常游戏秒数，换关清零
-        private float luckyLastCheckTime; // 上次结算 Lucky 规则的全局时间戳
-        private static float luckyLastShowTime = float.NegativeInfinity; // 上次 Lucky 奖励弹出的全局时间戳，换关不清零
+        private static LuckyBonusTimer luckyBonusTimer;
 
         private float idleHintTimer; // 闲置计时器，玩家操作或高亮后清零
         private float idleHintLastCheckTime; // 上次结算闲置引导的全局时间戳
@@ -96,8 +92,6 @@ namespace MahjongGame.View
         {
             StopGameplay();
             ClearCellViews();
-            luckyLevelPlaySeconds = 0f;
-            luckyLastCheckTime = Time.time;
             comboCount = 0;
             currentBackgroundStyle = (MahjongCellBackgroundStyle)Random.Range(0, 4);
             SetMatchNewEffectsActive(false);
@@ -108,7 +102,6 @@ namespace MahjongGame.View
             HealthChanged?.Invoke(MahjongViewConfig.InitialHealth);
             boardRoot.gameObject.SetActive(true);
             BuildBoardViews();
-            MarkSpecialPair();
             RefreshBoardStates();
             if (hideBoardForEntrance)
             {
@@ -180,6 +173,7 @@ namespace MahjongGame.View
         public void CompleteLevelEntry()
         {
             isEntryLocked = false;
+            luckyBonusTimer.EnterLevel(GameManager.Instance.playerInfo.level, Time.realtimeSinceStartupAsDouble);
             ResetIdleHintTimer();
             RefreshBoardStates();
         }
@@ -336,62 +330,6 @@ namespace MahjongGame.View
                     cell.transform.SetAsLastSibling();
                     cellViews.Add(card.InstanceId, cell);
                 }
-            }
-        }
-
-        /// <summary>
-        /// 从牌面随机挑一组同类型牌改造成特殊麻将。仅真实关卡生效。
-        /// </summary>
-        private void MarkSpecialPair()
-        {
-            if (TxGameBridge.CurrentLevel < 2)
-            {
-                return;
-            }
-
-            List<MahjongCardModel> boardCards = new List<MahjongCardModel>();
-            for (int i = 0; i < gameLogic.Model.Cards.Count; i++)
-            {
-                MahjongCardModel card = gameLogic.Model.Cards[i];
-                if (card.State == MahjongCardState.OnBoard)
-                {
-                    boardCards.Add(card);
-                }
-            }
-
-            if (boardCards.Count < MahjongConfig.MatchCount)
-            {
-                return;
-            }
-
-            MahjongCardModel firstCard = boardCards[Random.Range(0, boardCards.Count)];
-            List<MahjongCardModel> partners = new List<MahjongCardModel>();
-            for (int i = 0; i < boardCards.Count; i++)
-            {
-                if (boardCards[i].InstanceId != firstCard.InstanceId && boardCards[i].TypeId == firstCard.TypeId)
-                {
-                    partners.Add(boardCards[i]);
-                }
-            }
-
-            if (partners.Count == 0)
-            {
-                return;
-            }
-
-            SetSpecialCard(firstCard);
-            SetSpecialCard(partners[Random.Range(0, partners.Count)]);
-        }
-
-        /// <summary>
-        /// 将指定卡牌改造成特殊麻将并同步视图表现。
-        /// </summary>
-        private void SetSpecialCard(MahjongCardModel card)
-        {
-            card.SetTypeId(SpecialCardTypeId);
-            if (cellViews.TryGetValue(card.InstanceId, out MahjongCell cell))
-            {
-                cell.SetSpecial(true);
             }
         }
 
@@ -685,56 +623,14 @@ namespace MahjongGame.View
             }
         }
 
-        /// <summary>
-        /// 每秒检查一次玩法状态与界面遮挡情况，通过后累计本关游戏时间，并在达到门槛时判定 Lucky 奖励弹出。
-        /// </summary>
-        private void UpdateLuckyReward()
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void InitializeLuckyBonus()
         {
-            if (Time.time - luckyLastCheckTime < 1f)
-            {
-                return;
-            }
-
-            luckyLastCheckTime = Time.time;
-
-            if (!IsPlaying() || !IsNormalPlaying())
-            {
-                return;
-            }
-
-            luckyLevelPlaySeconds += 1f;
-
-            if (luckyLevelPlaySeconds < MahjongConfig.LuckyRewardLevelSeconds)
-            {
-                return;
-            }
-
-            if (!CanShowLuckyReward())
-            {
-                return;
-            }
-
-            ShowLuckyReward();
-        }
-
-        /// <summary>
-        /// 判断主玩法是否处于进行中状态，且当前关卡已达到 Lucky 奖励的开启关卡。
-        /// </summary>
-        private bool IsPlaying()
-        {
-            if (GameManager.Instance == null || GameManager.Instance.playerInfo == null)
-            {
-                return false;
-            }
-
-            if (GameManager.Instance.playerInfo.level < MahjongConfig.LuckyRewardMinLevel)
-            {
-                return false;
-            }
-
-            return gameLogic != null
-                && gameLogic.Model != null
-                && gameLogic.Model.State == MahjongGameState.Playing;
+            luckyBonusTimer = new LuckyBonusTimer();
+            AdManager.FullscreenAdStarted -= PauseLuckyBonusForAd;
+            AdManager.FullscreenAdStarted += PauseLuckyBonusForAd;
+            AdManager.FullscreenAdEnded -= ResumeLuckyBonusAfterAd;
+            AdManager.FullscreenAdEnded += ResumeLuckyBonusAfterAd;
         }
 
         /// <summary>
@@ -750,31 +646,35 @@ namespace MahjongGame.View
             return !UIManager.Instance.CheckIstheUIopen();
         }
 
-        /// <summary>
-        /// 判断 Lucky 奖励当前是否具备弹出条件，条件不满足时保留秒数等待下一秒。
-        /// </summary>
-        private bool CanShowLuckyReward()
+        private static void RegisterLuckyBonusOperation()
         {
-            if (Time.time - luckyLastShowTime < MahjongConfig.LuckyRewardCooldownSeconds)
-            {
-                return false;
-            }
-
-            return !HasSlotMotion && autoEliminationRemainingGroupCount == 0;
+            luckyBonusTimer.RegisterOperation(Time.realtimeSinceStartupAsDouble);
         }
 
-        /// <summary>
-        /// 弹出 Lucky 奖励并重置本关计时、刷新冷却。
-        /// </summary>
-        private void ShowLuckyReward()
+        private static void PauseLuckyBonusForAd()
         {
-            OtherSdkManager.Instance.CustomEvent("bonus_page_enter");
+            luckyBonusTimer.BeginAd(Time.realtimeSinceStartupAsDouble);
+        }
 
-            UIManager.Instance.OpenUI<GeneralRewardsPanel>(null, () =>
+        private static void ResumeLuckyBonusAfterAd(bool wasDisplayed)
+        {
+            luckyBonusTimer.EndAd(Time.realtimeSinceStartupAsDouble, wasDisplayed);
+        }
+
+        private void LateUpdate()
+        {
+            if (!luckyBonusTimer.CanOpenPopup(Time.realtimeSinceStartupAsDouble) ||
+                !Application.isFocused || !IsStable() || !IsNormalPlaying())
             {
-                luckyLevelPlaySeconds = 0f;
-                luckyLastShowTime = Time.time;
-            });
+                return;
+            }
+
+            if (UIManager.Instance.TryOpenUI<GeneralRewardsPanel>(
+                    _callback: () => luckyBonusTimer.ClosePopup(Time.realtimeSinceStartupAsDouble)))
+            {
+                luckyBonusTimer.OpenPopup();
+                OtherSdkManager.Instance.CustomEvent("bonus_page_enter");
+            }
         }
 
         /// <summary>
@@ -849,7 +749,6 @@ namespace MahjongGame.View
 
         private void Update()
         {
-            //UpdateLuckyReward();
             UpdateIdleHint();
             UpdateCrowdedSlotReminder();
         }

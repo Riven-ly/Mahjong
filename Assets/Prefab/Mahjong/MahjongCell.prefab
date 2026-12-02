@@ -724,7 +724,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f32e6386db6e16a41b0a88038dd5464f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  specialIcon: {fileID: 21300000, guid: 21efbd8bd271b8a458d636b5f1dc5094, type: 3}
   audioSource: {fileID: 6731616030524556585}
   backgroundImage: {fileID: 787348986019631252}
   hintBackgroundMaterial: {fileID: 2100000, guid: 50796f92a1332e845ba8aeaf4235b379, type: 2}
@@ -738,7 +737,6 @@ MonoBehaviour:
   BlockedMaskObj: {fileID: 3771939716854875682}
   yingziCanvas: {fileID: 5638443154262522957}
   hintEffect: {fileID: 7058774995389323823}
-  specialMahjongEffect: {fileID: 67786841080821617}
   selectionEffect: {fileID: 4978434968373786316}
 --- !u!82 &6731616030524556585
 AudioSource:

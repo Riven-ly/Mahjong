@@ -260,7 +260,6 @@ MonoBehaviour:
   matchNewEffect_Green: {fileID: 3956383190572064874}
   matchNewEffect_Yellow: {fileID: 4414688557214427700}
   matchNewEffect_Pink: {fileID: 3426681685899856684}
-  luckyLevelPlaySeconds: 0
   slotHost: {fileID: 8500000000000000002}
   slotFragmentLayer: {fileID: 8500000000000000006}
   slotPresentation: {fileID: 8500000000000000097}

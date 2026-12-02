@@ -131,6 +131,7 @@
     <Compile Include="Assets\scripts\Manager\EncryptSDKKey.cs" />
     <Compile Include="Assets\scripts\Tx\UI\TxWithdrawBar.cs" />
     <Compile Include="Assets\scripts\Manager\UIManager.cs" />
+    <Compile Include="Assets\scripts\Mahjong\GameLogic\LuckyBonusTimer.cs" />
     <Compile Include="Assets\scripts\Ad\RewardAdButton.cs" />
     <Compile Include="Assets\scripts\Mahjong\View\MahjongGameplayView.Slot.cs" />
     <Compile Include="Assets\scripts\Mahjong\View\MahjongReferenceSlotEffectAssets.cs" />
