@@ -30,8 +30,6 @@ public class GameScenePanel : UIBase,IEventListener
     private const string FirstGameStageProgressKey = "FirstGameStageProgress"; // 首关新手引导小关卡进度
     private const int FirstGameLevel = 1; // 首关的玩家等级
     private const int SceneItemsUnlockLevel = 5; // 提示和洗牌道具从第5关开始显示
-    private const int LevelConfigRedirectStart = 5; // 从玩家第5关开始改读后段关卡配置
-    private const int LevelConfigRedirectTarget = 100; // 玩家第5关对应配置第100关
 
     private int firstGameStageIndex; // 首关当前正在玩的小关卡序号，从 1 开始
     private int levelEntryVersion;
@@ -162,7 +160,6 @@ public class GameScenePanel : UIBase,IEventListener
     {
         int playerLevel = GameManager.Instance.playerInfo.level;
         int displayLevel = PhaseTaskService.GetLevelDisplayNumber();
-        int configLevel = ResolveLevelConfig(playerLevel);
         levelText.text = LanguageManager.Instance.GetText("Level") + $" {displayLevel}";
 
         boardWon = false;
@@ -190,22 +187,12 @@ public class GameScenePanel : UIBase,IEventListener
         }
         MahjongLevelDefinition level = IsFirstGameTutorial
             ? LoadFirstGameStage(LoadFirstGameStageIndex())
-            : MahjongLevelCatalogLoader.GetOpeningLevel(playerLevel) ?? MahjongLevelCatalogLoader.GetLevel(configLevel);
+            : MahjongLevelCatalogLoader.GetLevel(playerLevel);
         int loadedConfigLevel = level != null ? level.level : -1;
         Debug.Log($"[LevelDebug] 当前数据关卡={playerLevel}，游戏显示关卡={displayLevel}，实际配置关卡={loadedConfigLevel}");
         gameplayView.PrepareNewGame(level);
 
         OtherSdkManager.Instance.CustomEvent("level_start", "level_id", playerLevel);
-    }
-
-    /// <summary>
-    /// 仅在运行时映射关卡配置：玩家1-4关保持不变，玩家5关起依次读取配置100、101、102……
-    /// </summary>
-    private static int ResolveLevelConfig(int playerLevel)
-    {
-        return playerLevel < LevelConfigRedirectStart
-            ? playerLevel
-            : LevelConfigRedirectTarget + playerLevel - LevelConfigRedirectStart;
     }
 
     private void BeginLevelEntry(Action prepareLevel, bool closeFirst = false, Action afterLevelTip = null)

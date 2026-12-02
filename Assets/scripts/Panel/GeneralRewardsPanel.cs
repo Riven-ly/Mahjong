@@ -85,7 +85,7 @@ public class GeneralRewardsPanel : UIBase
         itemDatas.Add(new ItemData(ItemType.GoldDui, ad_V));
         itemBase = GameManager.Instance.CreatItems(itemDatas, itemRoot);
 
-        ad_text.text = GameManager.Instance.playerInfo.level >= 5 ? $"100%{LanguageManager.Instance.GetText("CLAIM")}" : LanguageManager.Instance.GetText("CLAIM");
+        ad_text.text = GameManager.Instance.playerInfo.level >= 5 ? $"1000%{LanguageManager.Instance.GetText("CLAIM")}" : LanguageManager.Instance.GetText("CLAIM");
         c_text.text = $"{LanguageManager.Instance.GetText("ONLY")} {LanguageManager.Instance.GetText_Encrypt("Special_Diamond__unit")}{MathF.Round(c_V / (float)PlayerInfo.CurrencyUnitScale, 2)}";
 
         rewardAdButton.Init(AdsCallback, page_id, true);

@@ -15,29 +15,25 @@ namespace MahjongGame.View
         private const int ExcludedFallbackLevelCount = 10; // 兜底选关时排除的前置关卡数量
         private const string OpeningLevelResourcePath = "Mahjong/OpeningLevels";
         private const int FirstOpeningLevel = 2;
-        private const int LastOpeningLevel = 40;
+        private const int LastOpeningLevel = 100;
+        private const int FirstReusableConfigLevel = 21;
         private static MahjongLevelCatalog openingCatalog;
         private static MahjongLevelCatalog catalog; // 已加载的关卡目录缓存
         private static Dictionary<int, MahjongLevelDefinition> levelsById; // 关卡编号到配置的查询缓存
         private static List<MahjongLevelDefinition> fallbackLevels; // 排除简单关后的随机兜底候选关卡
         private static Dictionary<int, MahjongLevelDefinition> sessionFallbackLevels = new Dictionary<int, MahjongLevelDefinition>(); // 当前应用会话内按玩家等级缓存的随机兜底关卡
+        private static List<MahjongLevelDefinition> reusableLevels;
+        private static readonly Dictionary<int, MahjongLevelDefinition> sessionReusedLevels = new Dictionary<int, MahjongLevelDefinition>();
 
         /// <summary>
-        /// 按实际玩家等级获取开局固定棋盘。首关和第 40 关之后沿用原有入口。
+        /// 按玩家进度读取第2至100关的固定棋盘。
         /// </summary>
-        public static MahjongLevelDefinition GetOpeningLevel(int playerLevel)
+        private static MahjongLevelDefinition GetOpeningLevel(int playerLevel)
         {
             if (playerLevel < FirstOpeningLevel || playerLevel > LastOpeningLevel)
                 return null;
 
-            if (openingCatalog == null)
-            {
-                TextAsset asset = Resources.Load<TextAsset>(OpeningLevelResourcePath);
-                openingCatalog = asset != null
-                    ? JsonConvert.DeserializeObject<MahjongLevelCatalog>(asset.text)
-                    : new MahjongLevelCatalog();
-            }
-
+            EnsureOpeningCatalogLoaded();
             MahjongLevelDefinition source = openingCatalog.levels.Find(level => level.level == playerLevel);
             if (source == null)
             {
@@ -49,10 +45,21 @@ namespace MahjongGame.View
         }
 
         /// <summary>
-        /// 按玩家等级获取关卡；缺失对应等级时在当前应用会话内随机并固定一关。
+        /// 第2至100关按玩家进度读取新棋盘，第101关起随机复用第21至100关。
         /// </summary>
         public static MahjongLevelDefinition GetLevel(int playerLevel)
         {
+            if (playerLevel > LastOpeningLevel)
+            {
+                return GetReusedLevel(playerLevel);
+            }
+
+            MahjongLevelDefinition openingLevel = GetOpeningLevel(playerLevel);
+            if (openingLevel != null)
+            {
+                return openingLevel;
+            }
+
             EnsureLoaded();
             if (levelsById.TryGetValue(playerLevel, out MahjongLevelDefinition levelDefinition))
             {
@@ -68,6 +75,40 @@ namespace MahjongGame.View
             sessionFallbackLevels.Add(playerLevel, fallbackLevel);
             Debug.LogWarning($"未找到玩家等级{playerLevel}对应关卡，当前会话随机使用关卡{fallbackLevel.level}。");
             return CreateRuntimeLevel(fallbackLevel, catalog.cardTypeIds);
+        }
+
+        /// <summary>
+        /// 从开局目录的21至100号配置中随机选关，同一应用会话内按玩家进度缓存选中的配置。
+        /// </summary>
+        private static MahjongLevelDefinition GetReusedLevel(int playerLevel)
+        {
+            EnsureOpeningCatalogLoaded();
+            if (!sessionReusedLevels.TryGetValue(playerLevel, out MahjongLevelDefinition source))
+            {
+                if (reusableLevels.Count == 0)
+                {
+                    throw new InvalidOperationException("开局关卡目录缺少21至100号配置，无法随机复用关卡。");
+                }
+
+                source = reusableLevels[UnityEngine.Random.Range(0, reusableLevels.Count)];
+                sessionReusedLevels.Add(playerLevel, source);
+            }
+
+            return CreateRuntimeLevel(source, openingCatalog.cardTypeIds);
+        }
+
+        private static void EnsureOpeningCatalogLoaded()
+        {
+            if (openingCatalog != null)
+            {
+                return;
+            }
+
+            TextAsset asset = Resources.Load<TextAsset>(OpeningLevelResourcePath);
+            openingCatalog = asset != null
+                ? JsonConvert.DeserializeObject<MahjongLevelCatalog>(asset.text)
+                : new MahjongLevelCatalog();
+            reusableLevels = openingCatalog.levels.FindAll(level => level.level >= FirstReusableConfigLevel && level.level <= LastOpeningLevel);
         }
 
         /// <summary>
