@@ -100,7 +100,7 @@ public class EvaluationGamePanel : UIBase
         bg2.gameObject.SetActive(true);
 
 
-        SetStar(0);
+        SetStar(5);
         //GameScenePanel.isPause = true;
     }
     private void PingJiaTiaoZhuan()

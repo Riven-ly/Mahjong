@@ -45,33 +45,141 @@
   "levels": [
     {
       "level": 2,
-      "gridColumnCount": 4,
-      "gridRowCount": 1,
+      "gridColumnCount": 5,
+      "gridRowCount": 5,
       "randomizeTypeIds": false,
       "cards": [
         {
-          "typeId": 1,
-          "layer": 0,
-          "coordY": 0,
-          "coordX": 0
-        },
-        {
-          "typeId": 2,
+          "typeId": 10,
           "layer": 0,
           "coordY": 2,
-          "coordX": 0
+          "coordX": 8
         },
         {
-          "typeId": 1,
+          "typeId": 18,
+          "layer": 0,
+          "coordY": 6,
+          "coordX": 8
+        },
+        {
+          "typeId": 33,
+          "layer": 0,
+          "coordY": 0,
+          "coordX": 6
+        },
+        {
+          "typeId": 8,
+          "layer": 0,
+          "coordY": 2,
+          "coordX": 6
+        },
+        {
+          "typeId": 17,
+          "layer": 0,
+          "coordY": 4,
+          "coordX": 6
+        },
+        {
+          "typeId": 31,
+          "layer": 0,
+          "coordY": 6,
+          "coordX": 6
+        },
+        {
+          "typeId": 32,
+          "layer": 0,
+          "coordY": 8,
+          "coordX": 6
+        },
+        {
+          "typeId": 20,
+          "layer": 0,
+          "coordY": 0,
+          "coordX": 4
+        },
+        {
+          "typeId": 4,
+          "layer": 0,
+          "coordY": 2,
+          "coordX": 4
+        },
+        {
+          "typeId": 25,
+          "layer": 0,
+          "coordY": 4,
+          "coordX": 4
+        },
+        {
+          "typeId": 33,
+          "layer": 0,
+          "coordY": 6,
+          "coordX": 4
+        },
+        {
+          "typeId": 10,
+          "layer": 0,
+          "coordY": 8,
+          "coordX": 4
+        },
+        {
+          "typeId": 28,
+          "layer": 0,
+          "coordY": 2,
+          "coordX": 2
+        },
+        {
+          "typeId": 20,
+          "layer": 0,
+          "coordY": 4,
+          "coordX": 2
+        },
+        {
+          "typeId": 4,
+          "layer": 0,
+          "coordY": 6,
+          "coordX": 2
+        },
+        {
+          "typeId": 31,
           "layer": 0,
           "coordY": 4,
           "coordX": 0
         },
         {
-          "typeId": 2,
-          "layer": 0,
+          "typeId": 25,
+          "layer": 1,
+          "coordY": 2,
+          "coordX": 8
+        },
+        {
+          "typeId": 32,
+          "layer": 1,
           "coordY": 6,
-          "coordX": 0
+          "coordX": 8
+        },
+        {
+          "typeId": 8,
+          "layer": 1,
+          "coordY": 2,
+          "coordX": 6
+        },
+        {
+          "typeId": 17,
+          "layer": 1,
+          "coordY": 4,
+          "coordX": 6
+        },
+        {
+          "typeId": 28,
+          "layer": 1,
+          "coordY": 6,
+          "coordX": 6
+        },
+        {
+          "typeId": 18,
+          "layer": 1,
+          "coordY": 4,
+          "coordX": 4
         }
       ]
     },
