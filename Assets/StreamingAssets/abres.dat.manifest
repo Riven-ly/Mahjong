@@ -1,15 +1,15 @@
 ManifestFileVersion: 0
-CRC: 181750056
+CRC: 1278580751
 Hashes:
   AssetFileHash:
     serializedVersion: 2
-    Hash: 174db09885379a060af7feb794bacf3a
+    Hash: 5d10c56edcf599ab243e00b2ebd2bbea
   TypeTreeHash:
     serializedVersion: 2
     Hash: 045c735616a5c7da1e4af00da90f08e3
   IncrementalBuildHash:
     serializedVersion: 2
-    Hash: 174db09885379a060af7feb794bacf3a
+    Hash: 5d10c56edcf599ab243e00b2ebd2bbea
 HashAppended: 0
 ClassTypes:
 - Class: 1
@@ -162,7 +162,6 @@ SerializeReferenceClassIdentifiers:
 Assets:
 - Assets/ABRes/Tx/Demo/Sprite/WdSdk/Progress/progress_fill.png
 - Assets/ABRes/Tx/Demo/Sprite/Hud/btn_blue_1.png
-- Assets/ABRes/Tx/Demo/Sprite/WdSdk/Home/back.png
 - Assets/ABRes/Tx/Demo/Sprite/GuidePop/bg.png
 - Assets/ABRes/Tx/Demo/Sprite/Ico/icon_timer.png
 - Assets/ABRes/Tx/Demo/Sprite/WdSdk/Details/btn_close 1.png
@@ -171,9 +170,7 @@ Assets:
 - Assets/ABRes/Tx/Demo/Sprite/Sdk/clock.png
 - Assets/ABRes/Tx/Demo/Sprite/WdSdk/icon_emblem.png
 - Assets/ABRes/Tx/Demo/Sprite/Sdk/channel1_logo.png
-- Assets/ABRes/Tx/Demo/Sprite/WdSdk/Progress/field_purple.png
 - Assets/ABRes/Tx/Demo/Sprite/WdSdk/Details/icon_email.png
-- Assets/ABRes/Tx/Demo/Sprite/WdSdk/Progress/btn_blue_medium 1.png
 - Assets/ABRes/Tx/Demo/Sprite/Hud/bg_green.png
 - Assets/ABRes/Tx/Demo/Sprite/20261016-154453.png
 - Assets/ABRes/Tx/Demo/Sprite/Ico/icon_checklist.png
@@ -228,7 +225,6 @@ Assets:
 - Assets/ABRes/Tx/Demo/Sprite/Sdk/channel3_logo.png
 - Assets/ABRes/Tx/Demo/Sprite/WdSdk/Details/card_glossy.png
 - Assets/ABRes/Tx/Demo/Sprite/WdSdk/Home/Title.png
-- Assets/ABRes/Tx/Demo/Sprite/WdSdk/Home/btn.png
 - Assets/ABRes/ABResManager/m.png
 - Assets/ABRes/Tx/Demo/Sprite/Hud/dot_green.png
 - Assets/ABRes/Tx/Demo/Sprite/WdSdk/Home/card_purple_wide.png
@@ -261,7 +257,6 @@ Assets:
 - Assets/ABRes/Tx/Demo/Sprite/Hud/progress_fill.png
 - Assets/ABRes/Tx/Demo/Sprite/title_di 1.png
 - Assets/ABRes/Tx/Demo/Sprite/Hud/bar_bg.png
-- Assets/ABRes/Tx/Demo/Sprite/Hud/tip_box.png
 - Assets/ABRes/Tx/Demo/Sprite/Sdk/channel3_logo_gray.png
 - Assets/ABRes/Tx/Demo/Sprite/WdSdk/Home/divider_lavender_short.png
 - Assets/ABRes/Tx/Demo/Sprite/Sdk/channel1_logo_gray.png
