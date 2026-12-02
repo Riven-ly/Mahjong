@@ -21,7 +21,6 @@ public class GameLostPanel : UIBase
 
     public Transform root;
 
-    [SerializeField] private MultilingualText titleText;
     [SerializeField] private GameObject slotFullHeading;
     [SerializeField] private MultilingualText instructionsText;
     [SerializeField] private Button returnButton;
@@ -49,8 +48,6 @@ public class GameLostPanel : UIBase
         bool slotFull = slotFullOptions != null;
         bool canReturn = slotFullOptions?.ReturnLastTwo != null;
 
-        titleText.key = slotFull ? "SlotFullTitle" : "GameLostTitle";
-        titleText.UpdateText();
         instructionsText.key = slotFull ? "SlotFullMessage" : "GameLostMessage";
         instructionsText.UpdateText();
         slotFullHeading.SetActive(slotFull);
